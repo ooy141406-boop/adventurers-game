@@ -90,6 +90,13 @@ input:focus{outline:none;border-color:var(--acc)}
 #mp-status{font-size:12px;color:#d9d5a9;line-height:1.7;margin:7px 0;overflow-wrap:anywhere}
 #mp-players{font-size:12px;line-height:1.7;color:#cde7ff}
 #mp-events{font-size:12px;line-height:1.7;color:#ffe2a5;max-height:75px;overflow:auto}
+#online-count{position:absolute;left:12px;top:calc(58px + env(safe-area-inset-top,0px));z-index:5;padding:7px 10px;border-radius:10px;background:#14251de8;border:1px solid #92b68a;color:#d8ffd5;font:700 12px Tahoma,sans-serif;direction:rtl}
+#global-chat-toggle{position:absolute;right:12px;top:calc(58px + env(safe-area-inset-top,0px));z-index:7;padding:9px 13px;border:1px solid #d6c58a;border-radius:12px;background:linear-gradient(#435b42,#263b2b);color:#fff;font:700 13px Tahoma,sans-serif}
+#global-chat{position:absolute;right:12px;top:calc(105px + env(safe-area-inset-top,0px));z-index:12;width:min(330px,88vw);height:min(48vh,360px);display:flex;flex-direction:column;background:#151d1bf5;border:1px solid #b8c99a;border-radius:14px;color:#fff;padding:10px;box-shadow:0 8px 24px #0009;font:13px Tahoma,sans-serif}
+#global-chat[hidden]{display:none!important}#global-chat header{display:flex;justify-content:space-between;align-items:center}#global-chat header button{background:#354d38;color:white;border:0;border-radius:8px;font-size:20px}
+#global-chat-messages{flex:1;overflow:auto;margin:9px 0;padding:7px;background:#0c1412;border-radius:9px;line-height:1.8;overflow-wrap:anywhere}
+#global-chat-form{display:flex;gap:5px}#global-chat-form input{min-width:0;width:100%;font-size:13px;padding:8px;text-align:right}#global-chat-form button{border:0;border-radius:8px;background:#53784a;color:white;padding:7px 12px;font-weight:bold}
+#global-chat-status{color:#d9d5a9;margin-top:5px}
 </style>
 </head>
 <body>
@@ -111,6 +118,9 @@ input:focus{outline:none;border-color:var(--acc)}
   <div id="gv"></div>
   <div id="tag"></div>
   <button id="multi" type="button">👥 بازی گروهی</button>
+  <div id="online-count">● آنلاین: ۰</div>
+  <button id="global-chat-toggle" type="button">💬 چت جهانی</button>
+  <section id="global-chat" hidden><header><b>چت جهانی</b><button id="global-chat-close" type="button">×</button></header><div id="global-chat-messages" aria-live="polite"></div><form id="global-chat-form"><input id="global-chat-input" maxlength="180" placeholder="پیامت را بنویس..." autocomplete="off"><button type="submit">ارسال</button></form><small id="global-chat-status">برای دیدن بازیکنان آنلاین وصل شو.</small></section>
   <div id="mp-panel" hidden>
     <b>بازی با دوستان</b>
     <input id="mp-server" dir="ltr" placeholder="آدرس سرور Render (wss://...)" autocomplete="url">
@@ -168,10 +178,16 @@ const G=new THREE.Scene();light(G);
 G.background=new THREE.Color(0x9fd3f0);G.fog=new THREE.Fog(0x9fd3f0,25,70);
 const gnd=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshLambertMaterial({color:0x6fa24f}));
 gnd.rotation.x=-Math.PI/2;G.add(gnd);
-for(let i=0;i<26;i++){const a=i*2.4,r=8+(i*7)%20,t=new THREE.Group();
- const k=new THREE.Mesh(new THREE.CylinderGeometry(.2,.28,1.2,6),new THREE.MeshLambertMaterial({color:0x7a5230}));k.position.y=.6;
- const l=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.6,7),new THREE.MeshLambertMaterial({color:0x2f7a3e}));l.position.y=2.4;
- t.add(k,l);t.position.set(Math.cos(a)*r,0,Math.sin(a)*r);G.add(t)}
+const obstacles=[];
+for(let i=0;i<38;i++){
+ const a=i*2.399,r=7+(i*7)%22,x=Math.cos(a)*r,z=Math.sin(a)*r;
+ if(Math.abs(x-11)<7)continue;
+ const t=new THREE.Group(),trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.34,2.0,9),new THREE.MeshLambertMaterial({color:0x76502f}));trunk.position.y=1;
+ trunk.rotation.z=(i%5-2)*.035;t.add(trunk);
+ for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-j*.12,1),new THREE.MeshLambertMaterial({color:[0x285b35,0x347342,0x477f45][(i+j)%3],roughness:1}));crown.position.set((j-1)*.22,2.15+j*.55,0);crown.scale.set(1.05,.9,1);t.add(crown)}
+ t.position.set(x,0,z);t.rotation.y=i*1.7;G.add(t);obstacles.push({x,z,r:.82});
+}
+
 
 // Fantasy valley: river, timber bridge, mountain ridges and a distant castle.
 const mat=(color)=>new THREE.MeshLambertMaterial({color});
@@ -200,6 +216,8 @@ for(const m of [[-25,10,-30,12,20],[27,8,-26,11,17],[-27,7,12,10,15],[28,9,15,13
 }
 // Castle courtyard and towers in the far valley.
 const castle=new THREE.Group();G.add(castle);
+obstacles.push({x:-13,z:-34,r:6.2});
+
 block(10,4,7,0xb7a88a,-13,2,-34,castle);
 block(12,.65,8,0x796b5b,-13,4.25,-34,castle);
 for(const x of [-18,-8])for(const z of [-38,-30]){
@@ -208,6 +226,15 @@ for(const x of [-18,-8])for(const z of [-38,-30]){
 }
 block(2.2,2.8,.35,0x49352d,-13,1.4,-30.2,castle);
 for(let i=0;i<5;i++)block(1.5,.15,.7,0x8a765b,-13,4.7+i*.75,-34,castle);
+// Detailed meadow dressing: varied stones, grass tufts and wild flowers.
+for(let i=0;i<90;i++){
+ const x=Math.sin(i*12.73)*25,z=Math.cos(i*7.31)*27;
+ if(Math.abs(x-11)<6)continue;
+ const tuft=new THREE.Group();
+ for(let j=0;j<3;j++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.55+(i%4)*.08,4),mat(i%3?0x477d3c:0x6f9944));blade.position.set((j-1)*.12,.24,0);blade.rotation.z=(j-1)*.28;tuft.add(blade)}
+ tuft.position.set(x,0,z);G.add(tuft);
+ if(i%7===0){const flower=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),mat(i%2?0xf0c6d4:0xf3d36b));flower.position.set(x,.5,z);G.add(flower)}
+}
 // Stone path leading from the meadow toward the castle.
 for(let i=0;i<11;i++){
   const stone=new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,1.4),mat(i%2?0xb5a98e:0x9c927d));
@@ -218,10 +245,18 @@ for(let i=0;i<34;i++){
   const a=i*2.399,r=5+(i*11)%23,x=Math.cos(a)*r,z=Math.sin(a)*r;
   if(Math.abs(x-11)<6)continue;
   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%3)*.12,0),mat(i%2?0x7e8877:0x958c78));
-  rock.position.set(x,.22,z);rock.rotation.set(i*.3,i*.7,i*.2);G.add(rock);
+  rock.position.set(x,.22,z);rock.rotation.set(i*.3,i*.7,i*.2);G.add(rock);obstacles.push({x,z,r:.58+(i%3)*.12});
   if(i%2===0){const bush=new THREE.Mesh(new THREE.DodecahedronGeometry(.55,0),mat(0x3d8248));bush.position.set(x+.7,.45,z+.5);G.add(bush)}
 }
 
+
+function blockedAt(x,z){
+ for(const b of obstacles)if(Math.hypot(x-b.x,z-b.z)<b.r+.48)return true;
+ // River is impassable except for the timber bridge crossing.
+ if(x>7&&x<15&&z>-58&&z<32&&Math.abs(z+12)>2.15)return true;
+ // Low river banks and castle wall footprint.
+ return false;
+}
 const ring=new THREE.Mesh(new THREE.CircleGeometry(1.3,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.01;P.add(ring);
 
@@ -243,6 +278,13 @@ async function actorOf(c){
  const m=g.scene,b=new THREE.Box3().setFromObject(m),s=2/(b.max.y-b.min.y);
  m.scale.setScalar(s);m.position.y=-b.min.y*s;
  const root=new THREE.Group();root.add(m);
+ if(c.id==="Ranger"){
+  const bow=new THREE.Group(),arc=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,8,28,Math.PI),new THREE.MeshLambertMaterial({color:0x9a6030}));
+  arc.rotation.z=Math.PI/2;bow.add(arc);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.34,8),new THREE.MeshLambertMaterial({color:0x583a25}));grip.position.set(0,0,0);bow.add(grip);
+  const string=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.88,5),new THREE.MeshBasicMaterial({color:0xe8dfc7}));string.position.x=.04;string.rotation.z=.04;bow.add(string);
+  bow.position.set(.38,1.05,.16);bow.rotation.y=-.25;root.add(bow);
+ }
  const mx=new THREE.AnimationMixer(m),a={root,mx,cur:null,act:null,
   once(n){const c=cl[n];if(!c||a.busy)return;const nx=mx.clipAction(c);nx.reset().setLoop(THREE.LoopOnce,1);nx.clampWhenFinished=false;nx.fadeIn(.1).play();if(a.act)a.act.fadeOut(.1);a.act=nx;a.cur=n;a.busy=true;setTimeout(()=>{a.busy=false;a.cur=null},c.duration*1000)},
   play(n){if(a.busy||a.cur===n||!cl[n])return;const nx=mx.clipAction(cl[n]);nx.reset().fadeIn(.2).play();if(a.act)a.act.fadeOut(.2);a.act=nx;a.cur=n}};
@@ -328,7 +370,7 @@ J.onpointermove=e=>{if(e.pointerId===jid)mv(e)};
 J.onpointerup=J.onpointercancel=()=>{jid=null;jv.x=jv.y=0;K.style.transform='none'};
 $('go2').onclick=()=>{if(!actor)return;
  try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(0,0,0);
- $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');mode='g';$('gv').appendChild(R.domElement);fit()};
+ $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect()};
 
 const clock=new THREE.Clock(),hv=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
@@ -339,7 +381,8 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jv.y;
  const mag=Math.min(1,Math.hypot(x,z));
  if(mag>.08){const sp=mag>.75?7:3.5;const l=Math.hypot(x,z);x/=l;z/=l;const cy=Math.cos(yaw),sy=Math.sin(yaw),wx=x*cy+z*sy,wz=-x*sy+z*cy;x=wx;z=wz;
-  o.position.x=Math.max(-28,Math.min(28,o.position.x+x*sp*dt));o.position.z=Math.max(-28,Math.min(28,o.position.z+z*sp*dt));
+  const nx=Math.max(-28,Math.min(28,o.position.x+x*sp*dt)),nz=Math.max(-28,Math.min(28,o.position.z+z*sp*dt));
+  if(!blockedAt(nx,nz)){o.position.x=nx;o.position.z=nz}else if(!blockedAt(nx,o.position.z)){o.position.x=nx}else if(!blockedAt(o.position.x,nz)){o.position.z=nz}
   let d=Math.atan2(x,z)-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*12);
   if(o.position.y<=0)actor.play(sp>5?'Running_A':'Walking_B')}else if(o.position.y<=0)actor.play('Idle_A');
  if(vy!==0||o.position.y>0){vy-=18*dt;o.position.y+=vy*dt;actor.play('Jump_Idle');if(o.position.y<=0){o.position.y=0;vy=0;actor.cur=null}}
