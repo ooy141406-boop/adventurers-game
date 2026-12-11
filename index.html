@@ -182,7 +182,7 @@ const obstacles=[];
 for(let i=0;i<38;i++){
  const a=i*2.399,r=7+(i*7)%22,x=Math.cos(a)*r,z=Math.sin(a)*r;
  if(Math.abs(x-11)<7)continue;
- const t=new THREE.Group(),trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.34,2.0,9),mat(0x76502f));trunk.position.y=1;
+ const t=new THREE.Group(),trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.34,2.0,9),new THREE.MeshLambertMaterial({color:0x76502f}));trunk.position.y=1;
  trunk.rotation.z=(i%5-2)*.035;t.add(trunk);
  for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-j*.12,1),new THREE.MeshLambertMaterial({color:[0x285b35,0x347342,0x477f45][(i+j)%3],roughness:1}));crown.position.set((j-1)*.22,2.15+j*.55,0);crown.scale.set(1.05,.9,1);t.add(crown)}
  t.position.set(x,0,z);t.rotation.y=i*1.7;G.add(t);obstacles.push({x,z,r:.82});
@@ -245,7 +245,7 @@ for(let i=0;i<34;i++){
   const a=i*2.399,r=5+(i*11)%23,x=Math.cos(a)*r,z=Math.sin(a)*r;
   if(Math.abs(x-11)<6)continue;
   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%3)*.12,0),mat(i%2?0x7e8877:0x958c78));
-  rock.position.set(x,.22,z);rock.rotation.set(i*.3,i*.7,i*.2);G.add(rock);
+  rock.position.set(x,.22,z);rock.rotation.set(i*.3,i*.7,i*.2);G.add(rock);obstacles.push({x,z,r:.58+(i%3)*.12});
   if(i%2===0){const bush=new THREE.Mesh(new THREE.DodecahedronGeometry(.55,0),mat(0x3d8248));bush.position.set(x+.7,.45,z+.5);G.add(bush)}
 }
 
