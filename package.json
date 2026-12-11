@@ -1,0 +1,19 @@
+{
+  "name": "adventurers-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Adventurers - 3D mobile game (Three.js + Capacitor)",
+  "scripts": {
+    "build": "bash scripts/build-www.sh",
+    "serve": "python3 -m http.server 8000",
+    "android:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/core": "^6.1.0"
+  },
+  "devDependencies": {
+    "three": "0.147.0"
+  }
+}

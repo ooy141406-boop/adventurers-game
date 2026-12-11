@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ماجراجویان</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12101c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="claude:search" content="Persian-language 3D game entry demo. Type a player name, pick a low-poly adventurer (ranger, hooded rogue, mage, rogue) from a rotating preview, then walk around a small meadow with WASD or a touch joystick. Works like an RPG character select screen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4efe6;--fg:#2a2233;--card:#fff;--acc:#e8833a;--mut:#8a8095;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12101c;--fg:#f2ecff;--card:#1e1a2e;--acc:#ffa94d;--mut:#9a90ad}}
+:root[data-theme="dark"]{--bg:#12101c;--fg:#f2ecff;--card:#1e1a2e;--acc:#ffa94d;--mut:#9a90ad}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:Tahoma,"Vazirmatn",system-ui,sans-serif;overflow:hidden;position:relative}
+.s{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;padding:16px;box-sizing:border-box;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.s.on{display:flex}
+#s1{justify-content:center;gap:14px;text-align:center}
+h1{margin:0;font-size:26px}
+input{font:inherit;font-size:18px;padding:12px 14px;width:min(320px,80vw);border-radius:12px;border:2px solid var(--mut);background:var(--card);color:var(--fg);text-align:center}
+input:focus{outline:none;border-color:var(--acc)}
+.btn{font:inherit;font-size:18px;font-weight:700;padding:12px 30px;border:2px solid #3d3d4d;border-radius:16px;background:#2a2a35;color:#fff;cursor:pointer;box-shadow:0 3px 0 #15151c}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #15151c}
+.btn:disabled{opacity:.45}
+#s2{gap:10px}
+#pv{flex:1;min-height:0;width:100%;max-width:560px;border-radius:18px;background:var(--card);overflow:hidden;position:relative}
+#pv canvas,#gv canvas{width:100%;height:100%;display:block}
+#pn{font-size:20px;font-weight:700;min-height:28px}
+#msg{color:var(--acc);min-height:20px;font-size:14px}
+#list{display:flex;gap:10px;overflow-x:auto;width:100%;max-width:560px;padding:4px 2px 8px}
+.card{flex:0 0 84px;border:2px solid transparent;border-radius:14px;background:var(--card);color:var(--fg);padding:4px;font:inherit;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.card img{width:76px;height:92px;object-fit:cover;object-position:top;border-radius:10px;background:#0b0a14}
+.card.sel{border-color:var(--acc)}
+.card.lock img{filter:grayscale(1) brightness(.55)}
+.card.lock span::before{content:"🔒 "}
+#s3{padding:0}
+#gv{position:absolute;inset:0;touch-action:none;cursor:grab}
+#tag{position:absolute;color:#fff;font-weight:700;font-size:14px;background:rgba(0,0,0,.5);padding:2px 10px;border-radius:10px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-100%)}
+#hint{position:absolute;bottom:calc(6px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+#joy{position:absolute;left:18.5%;top:74.7%;translate:-50% -50%;width:35vh;height:35vh;touch-action:none}
+#joy img{position:absolute;pointer-events:none;-webkit-user-drag:none}
+#pad{inset:0;width:100%;height:100%}
+#knob{left:26%;top:26%;width:48%;height:48%;transition:transform .05s}
+.gb{position:absolute;translate:-50% -50%;border:0;padding:0;background:none;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none}
+.gb>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.gb>img.ic{inset:auto;left:50%;top:50%;translate:-50% -50%;height:46%;width:auto}
+.bn>img.ic{height:56%}.sq>img.ic{height:58%}
+.gb:active{scale:.92}
+.gb.on{filter:brightness(1.7)}
+.c1{width:17vh;height:17vh}.c2{width:25vh;height:25vh}.bn{width:17vh;height:11.2vh}.sq{width:12vh;height:12vh}
+#bag svg,#itm svg{position:absolute;left:50%;top:50%;translate:-50% -50%;height:60%;width:auto;aspect-ratio:1;pointer-events:none}
+#sens{width:100%;padding:0;border:0;background:none;accent-color:#ffa94d}
+#bank{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;display:flex;gap:10px;direction:ltr}
+.pill{display:flex;align-items:center;gap:6px;height:40px;padding:0 4px 0 6px;border-radius:20px;background:linear-gradient(#2c3a6a,#1c2550);border:2px solid #aeb8e8;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.pill svg{width:30px;height:30px;flex:none}
+.pill b{min-width:30px;text-align:center;font-size:18px}
+.plus{width:28px;height:28px;border-radius:50%;border:2px solid #aeb8e8;background:#35457e;color:#fff;font-size:20px;line-height:1;padding:0;cursor:pointer}
+.plus:active{transform:scale(.9)}
+[hidden]{display:none!important}
+#rot{display:none;position:absolute;inset:0;z-index:9;background:rgba(10,10,16,.92);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font-size:18px;font-weight:700}
+#rot svg{width:72px;height:72px;animation:rt 2s ease-in-out infinite}
+@keyframes rt{0%,25%{transform:rotate(0)}65%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
+@media (orientation:landscape) and (max-height:560px){
+#s2.on{display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:auto auto auto 1fr auto;gap:4px 16px;align-items:center;justify-items:center}
+#s2 h1{grid-column:2;grid-row:1;font-size:18px}
+#pv{grid-column:1;grid-row:1/6;height:100%;max-width:none}
+#pn{grid-column:2;grid-row:2;min-height:0}
+#msg{grid-column:2;grid-row:3;min-height:0}
+#list{grid-column:2;grid-row:4;flex-wrap:wrap;justify-content:center;align-content:center;max-width:none}
+#go2{grid-column:2;grid-row:5;padding:8px 26px}
+.card{flex:0 0 64px}.card img{width:56px;height:66px}
+#s1 h1{font-size:20px}
+}
+#inv,#stp{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#invc,#stc{background:#1e1e28;border:2px solid #3d3d4d;border-radius:18px;padding:16px;color:#fff;width:min(340px,88vw);text-align:center}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 16px}
+#grid i{aspect-ratio:1;border-radius:10px;background:#2a2a35;border:2px solid #3d3d4d}
+</style>
+</head>
+<body>
+<section class="s on" id="s1">
+  <h1>به بازی خوش اومدی</h1>
+  <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
+  <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
+  <button class="btn" id="go1">ادامه</button>
+</section>
+<section class="s" id="s2">
+  <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
+  <div id="pv"></div>
+  <div id="pn"></div>
+  <div id="msg"></div>
+  <div id="list"></div>
+  <button class="btn" id="go2" disabled>شروع بازی</button>
+</section>
+<section class="s" id="s3">
+  <div id="gv"></div>
+  <div id="tag"></div>
+  <div id="hint">حرکت: جوی‌استیک یا WASD | کشیدن روی صفحه: نگاه به اطراف | پرش: فاصله</div>
+  <div id="joy"><img id="pad" data-u="ui/pad.png" alt=""><img id="knob" data-u="ui/nub.png" alt=""></div>
+  <button class="gb sq" id="set" style="left:8.9%;top:13%"><img data-u="ui/square.png" alt=""><img class="ic" data-u="ui/cog.png" alt=""></button>
+  <button class="gb bn" id="snd" style="left:11.4%;top:52.7%"><img data-u="ui/bean.png" alt=""><img class="ic" id="si" data-u="ui/snd.png" alt=""></button>
+  <button class="gb c1" id="fire" style="left:33.8%;top:84%"><img data-u="ui/btn.png" alt=""><img class="ic" data-u="ui/fire.png" alt=""></button>
+  <button class="gb bn" id="mic" style="left:71.3%;top:48.7%"><img data-u="ui/bean.png" alt=""><img class="ic" data-u="ui/mic.png" alt=""></button>
+  <button class="gb c2" id="aim" style="left:77.3%;top:65.4%"><img data-u="ui/btn.png" alt=""><img class="ic" data-u="ui/cross.png" alt=""></button>
+  <button class="gb bn" id="bag" style="left:91%;top:70%" aria-label="کوله‌پشتی"><img data-u="ui/bean.png" alt=""><svg viewBox="0 0 24 24"><path d="M9.5 6.5V5a2.5 2.5 0 0 1 5 0v1.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="6" width="16" height="16" rx="5" fill="#fff"/><rect x="7.5" y="13.5" width="9" height="5.5" rx="2" fill="#2b2b36"/><path d="M6 10.5h12" stroke="#2b2b36" stroke-width="1.6"/></svg></button>
+  <button class="gb c1" id="itm" style="left:94%;top:54%"><img data-u="ui/btn.png" alt=""><svg viewBox="0 0 24 24" id="isv"></svg></button>
+  <button class="gb c1" id="jump" style="left:86.6%;top:83.5%"><img data-u="ui/btn.png" alt=""><img class="ic" data-u="ui/jump.png" alt=""></button>
+  <div id="bank">
+   <div class="pill"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#f5b52e" stroke="#c9801a" stroke-width="3"/><circle cx="20" cy="20" r="12" fill="#ffd45e" stroke="#e29a1f" stroke-width="2"/><path d="M12 25l-1-9 5 4 4-6 4 6 5-4-1 9z" fill="#c9801a"/></svg><b id="cn">0</b><button class="plus" id="cp">+</button></div>
+   <div class="pill"><svg viewBox="0 0 40 40"><polygon points="20,3 34,13 28,36 12,36 6,13" fill="#31c653" stroke="#1b8a3a" stroke-width="2" stroke-linejoin="round"/><polygon points="20,3 28,13 20,36 12,13" fill="#8af5a6" opacity=".6"/></svg><b id="gn">0</b><button class="plus" id="gp">+</button></div>
+  </div>
+  <div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 19h2" stroke-linecap="round"/></svg><div>برای بازی، گوشی رو افقی بچرخون</div></div>
+  <div id="stp" hidden><div id="stc"><h2 style="margin:0;font-size:20px">تنظیمات</h2><p style="margin:14px 0 6px">حساسیت نگاه کردن</p><input type="range" id="sens" min="0.3" max="2" step="0.1" value="1"><div style="height:14px"></div><button class="btn" id="stx">بستن</button></div></div>
+  <div id="inv" hidden><div id="invc"><h2 style="margin:0;font-size:20px">کوله‌پشتی</h2><div id="grid"></div><button class="btn" id="invx">بستن</button></div></div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+const ASSETS={};
+const U=p=>ASSETS[p]||p;
+const $=id=>document.getElementById(id);
+const CH=[
+ {id:'Ranger',fa:'رنجر',img:'thumbs/ranger.jpg',file:'models/characters/Ranger.glb'},
+ {id:'Rogue_Hooded',fa:'روگ کلاه‌دار',img:'thumbs/rogue_hooded.jpg',file:'models/characters/Rogue_Hooded.glb'},
+ {id:'Mage',fa:'جادوگر',img:'thumbs/mage.jpg',file:'models/characters/Mage.glb'},
+ {id:'Rogue',fa:'روگ',img:'thumbs/rogue.jpg',file:'models/characters/Rogue.glb'},
+ {id:'Engineer',fa:'مهندس',img:'thumbs/engineer.jpg',locked:1},
+ {id:'Druid',fa:'دروید',img:'thumbs/druid.jpg',locked:1}
+];
+let playerName='بازیکن',sel=null,mode='',actor=null;
+const show=id=>{document.querySelectorAll('.s').forEach(s=>s.classList.toggle('on',s.id===id));setTimeout(fit,0)};
+
+// three.js
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.outputEncoding=THREE.sRGBEncoding;
+const cam=new THREE.PerspectiveCamera(40,1,.1,200);
+function light(s){s.add(new THREE.HemisphereLight(0xffffff,0x667788,1.1));const d=new THREE.DirectionalLight(0xffffff,.9);d.position.set(3,6,4);s.add(d)}
+const P=new THREE.Scene();light(P);
+const G=new THREE.Scene();light(G);
+G.background=new THREE.Color(0x9fd3f0);G.fog=new THREE.Fog(0x9fd3f0,25,70);
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshLambertMaterial({color:0x6fa24f}));
+gnd.rotation.x=-Math.PI/2;G.add(gnd);
+for(let i=0;i<26;i++){const a=i*2.4,r=8+(i*7)%20,t=new THREE.Group();
+ const k=new THREE.Mesh(new THREE.CylinderGeometry(.2,.28,1.2,6),new THREE.MeshLambertMaterial({color:0x7a5230}));k.position.y=.6;
+ const l=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.6,7),new THREE.MeshLambertMaterial({color:0x2f7a3e}));l.position.y=2.4;
+ t.add(k,l);t.position.set(Math.cos(a)*r,0,Math.sin(a)*r);G.add(t)}
+const ring=new THREE.Mesh(new THREE.CircleGeometry(1.3,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18}));
+ring.rotation.x=-Math.PI/2;ring.position.y=.01;P.add(ring);
+
+function fit(){const el=R.domElement.parentNode;if(!el)return;const w=el.clientWidth||1,h=el.clientHeight||1;R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));
+
+const gl=new THREE.GLTFLoader();
+try{window.createImageBitmap=undefined}catch(e){}
+const b64buf=u=>{const s=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer};
+const load=u=>new Promise((ok,no)=>u.startsWith('data:')?gl.parse(b64buf(u),'',ok,no):gl.load(u,ok,undefined,no));
+let clips=null;const cache={};
+async function getClips(){
+ if(!clips){const r=await Promise.all(['General','MovementBasic'].map(n=>load(U('models/animations/Rig_Medium_'+n+'.glb'))));
+  clips={};r.forEach(g=>g.animations.forEach(c=>clips[c.name]=c))}
+ return clips}
+async function actorOf(c){
+ if(cache[c.id])return cache[c.id];
+ const [g,cl]=await Promise.all([load(U(c.file)),getClips()]);
+ const m=g.scene,b=new THREE.Box3().setFromObject(m),s=2/(b.max.y-b.min.y);
+ m.scale.setScalar(s);m.position.y=-b.min.y*s;
+ const root=new THREE.Group();root.add(m);
+ const mx=new THREE.AnimationMixer(m),a={root,mx,cur:null,act:null,
+  once(n){const c=cl[n];if(!c||a.busy)return;const nx=mx.clipAction(c);nx.reset().setLoop(THREE.LoopOnce,1);nx.clampWhenFinished=false;nx.fadeIn(.1).play();if(a.act)a.act.fadeOut(.1);a.act=nx;a.cur=n;a.busy=true;setTimeout(()=>{a.busy=false;a.cur=null},c.duration*1000)},
+  play(n){if(a.busy||a.cur===n||!cl[n])return;const nx=mx.clipAction(cl[n]);nx.reset().fadeIn(.2).play();if(a.act)a.act.fadeOut(.2);a.act=nx;a.cur=n}};
+ return cache[c.id]=a}
+
+// character select
+const list=$('list');
+CH.forEach(c=>{const b=document.createElement('button');b.className='card'+(c.locked?' lock':'');
+ b.innerHTML='<img alt=""><span></span>';b.firstChild.src=U(c.img);b.lastChild.textContent=c.fa;
+ b.onclick=()=>pick(c,b);c.el=b;list.appendChild(b)});
+async function pick(c){
+ if(c.locked){$('msg').textContent='مدل این کاراکتر توی پک رایگان نیست';return}
+ $('msg').textContent='';sel=c;CH.forEach(x=>x.el.classList.toggle('sel',x===c));$('pn').textContent=c.fa;
+ $('go2').disabled=true;
+ try{const a=await actorOf(c);if(sel!==c)return;
+  if(actor)actor.root.parent&&actor.root.parent.remove(actor.root);
+  actor=a;a.root.position.set(0,0,0);a.root.rotation.y=0;P.add(a.root);a.play('Idle_A');$('go2').disabled=false}
+ catch(e){console.error(e);$('msg').textContent='خطا در بارگذاری مدل: '+((e&&e.message)||e)}}
+function enterSelect(){playerName=$('nm').value.trim()||'بازیکن';show('s2');mode='p';
+ cam.position.set(0,1.3,4.8);cam.lookAt(0,1,0);$('pv').appendChild(R.domElement);fit();pick(CH[0])}
+$('go1').onclick=enterSelect;$('nm').onkeydown=e=>{if(e.key==='Enter')enterSelect()};
+
+// game
+const keys={},jv={x:0,y:0};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+document.querySelectorAll('[data-u]').forEach(i=>i.src=U(i.dataset.u));
+let coins=0,gems=0;const upd=()=>{$('cn').textContent=coins;$('gn').textContent=gems};
+window.addCoins=n=>{coins+=n;upd()};window.addGems=n=>{gems+=n;upd()};
+$('cp').onclick=()=>addCoins(10);$('gp').onclick=()=>addGems(1);
+$('grid').innerHTML='<i></i>'.repeat(12);
+$('bag').onpointerdown=e=>{e.preventDefault();$('inv').hidden=false};
+$('invx').onclick=()=>{$('inv').hidden=true};
+let yaw=0,pit=.72,lid=null,lx=0,ly=0;
+const gv=$('gv');
+gv.onpointerdown=e=>{if(lid!==null)return;lid=e.pointerId;lx=e.clientX;ly=e.clientY;gv.setPointerCapture(lid)};
+gv.onpointermove=e=>{if(e.pointerId!==lid)return;yaw-=(e.clientX-lx)*.006*sens;pit=Math.max(.2,Math.min(1.25,pit+(e.clientY-ly)*.004*sens));lx=e.clientX;ly=e.clientY};
+gv.onpointerup=gv.onpointercancel=e=>{if(e.pointerId===lid)lid=null};
+const J=$('joy'),K=$('knob');let jid=null,vy=0;
+const doJump=()=>{if(actor&&actor.root.position.y<=0){vy=6.5}};
+const tap=(id,f)=>$(id).onpointerdown=e=>{e.preventDefault();f()};
+let muted=false,sens=1;
+tap('jump',doJump);
+tap('snd',()=>{muted=!muted;$('si').src=U(muted?'ui/snd_off.png':'ui/snd.png')});
+tap('mic',()=>$('mic').classList.toggle('on'));
+tap('fire',()=>actor&&actor.once('Throw'));
+const W='fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"';
+const ITEMS={
+ Ranger:{anim:'Throw',fx:'arrow',ico:`<path d="M7 3c8 2 8 16 0 18" ${W} stroke-width="2"/><path d="M7 3v18" ${W} stroke-width="1.1"/><path d="M5 12h15m-3-3l3 3-3 3" ${W} stroke-width="1.8"/>`},
+ Mage:{anim:'Use_Item',fx:'burst',ico:`<path d="M5 21L15.5 9" ${W} stroke-width="2.4"/><circle cx="17.5" cy="6.5" r="3.6" fill="#fff"/>`},
+ Rogue:{anim:'Throw',fx:'dagger',ico:`<path d="M12 2l3 9-3 3-3-3z" fill="#fff"/><path d="M7.5 14h9M12 14v7" ${W} stroke-width="2.4"/>`},
+ Rogue_Hooded:{anim:'Use_Item',fx:'smoke',ico:`<circle cx="12" cy="14.5" r="7" fill="#fff"/><path d="M12 7.5c0-2 2-3.2 4-3.2" ${W} stroke-width="1.8"/><circle cx="17.8" cy="3.6" r="1.5" fill="#fff"/>`}
+};
+const FX=[];let itemCd=0;
+const mk=(g,c,o=1)=>new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:o}));
+function useItem(){
+ if(!actor||!sel||itemCd>0)return;const it=ITEMS[sel.id];if(!it)return;itemCd=.8;actor.once(it.anim);
+ const o=actor.root,ry=o.rotation.y,f=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry)),g=new THREE.Group();
+ g.position.copy(o.position).add(new THREE.Vector3(0,1,0));g.rotation.y=ry;
+ let life=1,upd;
+ if(it.fx==='arrow'){const s=mk(new THREE.CylinderGeometry(.04,.04,.9,6),0x8a5a2b),h=mk(new THREE.ConeGeometry(.1,.25,6),0xcccccc);
+  s.rotation.x=h.rotation.x=Math.PI/2;h.position.z=.55;g.add(s,h);g.position.addScaledVector(f,.8);life=1.2;upd=(x,d)=>g.position.addScaledVector(f,14*d)}
+ else if(it.fx==='dagger'){const m=mk(new THREE.BoxGeometry(.08,.04,.55),0xcfd6dd);g.add(m);g.position.addScaledVector(f,.8);life=.9;
+  upd=(x,d)=>{g.position.addScaledVector(f,11*d);m.rotation.z+=22*d}}
+ else if(it.fx==='burst'){const m=mk(new THREE.SphereGeometry(.4,16,12),0xb06cff,.8);g.add(m);g.position.addScaledVector(f,1.4);life=.7;
+  upd=(x,d)=>{const k=x.t/x.life;g.scale.setScalar(1+k*4);m.material.opacity=.8*(1-k)}}
+ else{for(let i=0;i<9;i++){const m=mk(new THREE.SphereGeometry(.45,10,8),0xc9ccd4,.85);m.position.set((Math.random()-.5)*1.4,(Math.random()-.5)*.6-.3,(Math.random()-.5)*1.4);
+   m.userData.v=new THREE.Vector3((Math.random()-.5)*.8,.5+Math.random()*.6,(Math.random()-.5)*.8);g.add(m)}
+  g.rotation.y=0;life=1.8;upd=(x,d)=>{const k=x.t/x.life;g.children.forEach(m=>{m.position.addScaledVector(m.userData.v,d);m.scale.setScalar(1+k*2.2);m.material.opacity=.85*(1-k)})}}
+ G.add(g);FX.push({obj:g,t:0,life,upd});
+}
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e')useItem()});
+tap('itm',useItem);
+tap('aim',()=>{if(actor){yaw=actor.root.rotation.y+Math.PI;pit=.72}});
+tap('set',()=>{$('stp').hidden=false});
+$('stx').onclick=()=>{$('stp').hidden=true};
+$('sens').oninput=e=>{sens=+e.target.value};
+addEventListener('keydown',e=>{if(e.key===' ')doJump()});
+function mv(e){const r=J.getBoundingClientRect(),h=r.width/2;let x=e.clientX-r.left-h,y=e.clientY-r.top-h;const l=Math.hypot(x,y);
+ if(l>h){x*=h/l;y*=h/l}jv.x=x/h;jv.y=y/h;K.style.transform='translate('+x*.55+'px,'+y*.55+'px)'}
+J.onpointerdown=e=>{jid=e.pointerId;J.setPointerCapture(jid);mv(e)};
+J.onpointermove=e=>{if(e.pointerId===jid)mv(e)};
+J.onpointerup=J.onpointercancel=()=>{jid=null;jv.x=jv.y=0;K.style.transform='none'};
+$('go2').onclick=()=>{if(!actor)return;
+ try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(0,0,0);
+ $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');mode='g';$('gv').appendChild(R.domElement);fit()};
+
+const clock=new THREE.Clock(),hv=new THREE.Vector3();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
+ if(!actor||!mode)return;
+ if(mode==='p'){actor.root.rotation.y+=dt*.8;actor.mx.update(dt);R.render(P,cam);return}
+ const o=actor.root;
+ let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jv.x;
+ let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jv.y;
+ const mag=Math.min(1,Math.hypot(x,z));
+ if(mag>.08){const sp=mag>.75?7:3.5;const l=Math.hypot(x,z);x/=l;z/=l;const cy=Math.cos(yaw),sy=Math.sin(yaw),wx=x*cy+z*sy,wz=-x*sy+z*cy;x=wx;z=wz;
+  o.position.x=Math.max(-28,Math.min(28,o.position.x+x*sp*dt));o.position.z=Math.max(-28,Math.min(28,o.position.z+z*sp*dt));
+  let d=Math.atan2(x,z)-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*12);
+  if(o.position.y<=0)actor.play(sp>5?'Running_A':'Walking_B')}else if(o.position.y<=0)actor.play('Idle_A');
+ if(vy!==0||o.position.y>0){vy-=18*dt;o.position.y+=vy*dt;actor.play('Jump_Idle');if(o.position.y<=0){o.position.y=0;vy=0;actor.cur=null}}
+ actor.mx.update(dt);
+ itemCd=Math.max(0,itemCd-dt);for(let i=FX.length-1;i>=0;i--){const x=FX[i];x.t+=dt;x.upd(x,dt);if(x.t>=x.life){G.remove(x.obj);FX.splice(i,1)}}
+ const cd=10.6,cp=Math.cos(pit);cam.position.set(o.position.x+Math.sin(yaw)*cp*cd,Math.sin(pit)*cd,o.position.z+Math.cos(yaw)*cp*cd);cam.lookAt(o.position.x,1,o.position.z);
+ R.render(G,cam);
+ hv.set(o.position.x,2.5+o.position.y,o.position.z).project(cam);
+ const el=R.domElement;$('tag').style.left=(hv.x*.5+.5)*el.clientWidth+'px';$('tag').style.top=(-hv.y*.5+.5)*el.clientHeight+'px'}
+loop();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>

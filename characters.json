@@ -1,0 +1,15 @@
+{
+  "playable": [
+    {"id":"Ranger","name_fa":"رنجر","model":"models/characters/Ranger.glb","thumb":"thumbs/ranger.jpg"},
+    {"id":"Rogue_Hooded","name_fa":"روگ کلاه‌دار","model":"models/characters/Rogue_Hooded.glb","thumb":"thumbs/rogue_hooded.jpg"},
+    {"id":"Mage","name_fa":"جادوگر","model":"models/characters/Mage.glb","thumb":"thumbs/mage.jpg"},
+    {"id":"Rogue","name_fa":"روگ","model":"models/characters/Rogue.glb","thumb":"thumbs/rogue.jpg"}
+  ],
+  "extra_models": [
+    {"id":"Knight","model":"models/characters/Knight.glb"},
+    {"id":"Barbarian","model":"models/characters/Barbarian.glb"}
+  ],
+  "missing_not_in_free_pack": ["Engineer","Druid"],
+  "animations": ["models/animations/Rig_Medium_General.glb","models/animations/Rig_Medium_MovementBasic.glb"],
+  "items_dir": "models/items/"
+}
