@@ -80,6 +80,15 @@ input:focus{outline:none;border-color:var(--acc)}
 #invc,#stc{background:#1e1e28;border:2px solid #3d3d4d;border-radius:18px;padding:16px;color:#fff;width:min(340px,88vw);text-align:center}
 #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 16px}
 #grid i{aspect-ratio:1;border-radius:10px;background:#2a2a35;border:2px solid #3d3d4d}
+/* Chat overlay fix: always above canvas and mobile touch controls */
+#online-count{position:fixed!important;left:12px!important;top:calc(12px + env(safe-area-inset-top,0px))!important;z-index:10020!important;pointer-events:none}
+#global-chat-toggle{position:fixed!important;right:12px!important;top:calc(12px + env(safe-area-inset-top,0px))!important;z-index:10030!important;min-height:46px;min-width:120px;box-shadow:0 3px 12px #0008;touch-action:manipulation}
+#global-chat{position:fixed!important;right:12px!important;top:calc(68px + env(safe-area-inset-top,0px))!important;z-index:10040!important;width:min(360px,calc(100vw - 24px))!important;height:min(54vh,410px)!important;max-height:calc(100dvh - 90px)!important;pointer-events:auto!important}
+#global-chat[hidden]{display:none!important}
+#global-chat input,#global-chat button{pointer-events:auto;touch-action:manipulation}
+#global-chat header button{width:36px;height:36px;cursor:pointer}
+#global-chat-messages{min-height:80px}
+@media(max-width:600px){#global-chat{right:8px!important;width:calc(100vw - 16px)!important}#global-chat-toggle{right:8px!important}}
 </style>
 
 <style>
