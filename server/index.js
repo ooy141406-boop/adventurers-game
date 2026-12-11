@@ -44,6 +44,7 @@ wss.on("connection", ws => {
       const code=String(msg.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
       const room=rooms.get(code);
       if(!room) return send(ws,{type:"error",message:"اتاق پیدا نشد؛ کد را بررسی کن."});
+      if(ws.roomCode===code) return send(ws,{type:"error",message:"همین حالا داخل این اتاق هستی."});
       if(room.players.size>=8) return send(ws,{type:"error",message:"ظرفیت اتاق پر شده است."});
       leave(ws);
       const p={id:ws.playerId,ws,name:String(msg.name||"بازیکن").slice(0,16),character:String(msg.character||"Ranger").slice(0,32),x:0,y:0,z:0,rotation:0};
@@ -58,8 +59,9 @@ wss.on("connection", ws => {
       broadcast(room,{type:"state",player:{id:player.id,name:player.name,character:player.character,x:player.x,y:player.y,z:player.z,rotation:player.rotation}},ws);
     } else if(msg.type==="mission") {
       const title=String(msg.title||"رویداد گروهی").slice(0,80);
-      broadcast(room,{type:"mission",title,by:player.name},null);
-      send(ws,{type:"mission",title,by:player.name});
+      const event={type:"mission",title,by:player.name};
+      broadcast(room,event,ws);
+      send(ws,event);
     } else if(msg.type==="leave") { leave(ws); send(ws,{type:"leftRoom"}); }
   });
   ws.on("close",()=>leave(ws));
