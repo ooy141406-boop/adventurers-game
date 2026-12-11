@@ -184,7 +184,8 @@ for(let i=0;i<38;i++){
  if(Math.abs(x-11)<7)continue;
  const t=new THREE.Group(),trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.34,2.0,9),new THREE.MeshLambertMaterial({color:0x76502f}));trunk.position.y=1;
  trunk.rotation.z=(i%5-2)*.035;t.add(trunk);
- for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-j*.12,1),new THREE.MeshLambertMaterial({color:[0x285b35,0x347342,0x477f45][(i+j)%3],roughness:1}));crown.position.set((j-1)*.22,2.15+j*.55,0);crown.scale.set(1.05,.9,1);t.add(crown)}
+ for(let j=0;j<4;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.12-j*.13,2),new THREE.MeshLambertMaterial({color:[0x234f31,0x2f6738,0x3b7942,0x4b884a][(i+j)%4]}));crown.position.set(Math.sin(i+j)*.38,2.05+j*.48,Math.cos(i*2+j)*.3);crown.scale.set(1.05,.9,1);t.add(crown)}
+ for(let b=0;b<3;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,.95,7),new THREE.MeshLambertMaterial({color:0x76502f}));branch.position.set((b-1)*.28,1.45,.1);branch.rotation.z=(b-1)*.65;t.add(branch)}
  t.position.set(x,0,z);t.rotation.y=i*1.7;G.add(t);obstacles.push({x,z,r:.82});
 }
 
@@ -235,6 +236,22 @@ for(let i=0;i<90;i++){
  tuft.position.set(x,0,z);G.add(tuft);
  if(i%7===0){const flower=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),mat(i%2?0xf0c6d4:0xf3d36b));flower.position.set(x,.5,z);G.add(flower)}
 }
+// Timber woodland cabin with a proper blocked footprint.
+const cabin=new THREE.Group();G.add(cabin);
+block(5.8,3.2,4.8,0x987047,-20,1.6,7,cabin);
+block(6.2,.28,5.2,0x59402d,-20,3.25,7,cabin);
+for(let k=0;k<8;k++){
+ const plank=block(.13,3.05,.16,0x69482e,-22.85+k*.82,1.6,4.55,cabin);
+}
+for(let side of [-1,1]){
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(3.5,.22,5.8),mat(0x713d32));
+ roof.position.set(-20+side*1.55,4.15,7);roof.rotation.z=side*.58;cabin.add(roof);
+}
+block(1.1,2.1,.18,0x493020,-20,1.05,4.48,cabin);
+block(.75,.8,.12,0x8bc6d3,-21.7,2,4.48,cabin);
+block(.75,.8,.12,0x8bc6d3,-18.3,2,4.48,cabin);
+const chimney=block(.65,2.1,.7,0x77665b,-18.1,4.6,7.7,cabin);
+obstacles.push({x:-20,z:7,r:3.5});
 // Stone path leading from the meadow toward the castle.
 for(let i=0;i<11;i++){
   const stone=new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,1.4),mat(i%2?0xb5a98e:0x9c927d));
@@ -245,16 +262,21 @@ for(let i=0;i<34;i++){
   const a=i*2.399,r=5+(i*11)%23,x=Math.cos(a)*r,z=Math.sin(a)*r;
   if(Math.abs(x-11)<6)continue;
   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%3)*.12,0),mat(i%2?0x7e8877:0x958c78));
-  rock.position.set(x,.22,z);rock.rotation.set(i*.3,i*.7,i*.2);G.add(rock);obstacles.push({x,z,r:.58+(i%3)*.12});
+  rock.position.set(x,.22,z);rock.rotation.set(i*.3,i*.7,i*.2);G.add(rock);obstacles.push({x,z,r:.72+(i%3)*.16});
+  const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.16+(i%2)*.06,1),mat(0xa9a18e));pebble.position.set(x+.42,.12,z+.3);G.add(pebble);
   if(i%2===0){const bush=new THREE.Mesh(new THREE.DodecahedronGeometry(.55,0),mat(0x3d8248));bush.position.set(x+.7,.45,z+.5);G.add(bush)}
 }
 
 
 function blockedAt(x,z){
- for(const b of obstacles)if(Math.hypot(x-b.x,z-b.z)<b.r+.48)return true;
- // River is impassable except for the timber bridge crossing.
- if(x>7&&x<15&&z>-58&&z<32&&Math.abs(z+12)>2.15)return true;
- // Low river banks and castle wall footprint.
+ const playerRadius=.58;
+ for(const b of obstacles)if(Math.hypot(x-b.x,z-b.z)<b.r+playerRadius)return true;
+ // Deep river: only the timber bridge deck is a valid crossing.
+ const insideRiver=x>6.85&&x<15.15&&z>-58&&z<32;
+ const onBridge=Math.abs(z+12)<1.75;
+ if(insideRiver&&!onBridge)return true;
+ // Keep players away from the outer mountain boundary.
+ if(x<-29||x>29||z<-59||z>34)return true;
  return false;
 }
 const ring=new THREE.Mesh(new THREE.CircleGeometry(1.3,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18}));
