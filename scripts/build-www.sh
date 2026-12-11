@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf www && mkdir -p www/vendor
-cp -r index.html manifest.webmanifest sw.js icons models thumbs ui characters.json www/
+cp -r index.html multiplayer.js manifest.webmanifest sw.js icons models thumbs ui characters.json www/
 cp node_modules/three/build/three.min.js www/vendor/three.min.js
 cp node_modules/three/examples/js/loaders/GLTFLoader.js www/vendor/GLTFLoader.js
 sed -i \
