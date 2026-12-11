@@ -47,7 +47,7 @@
   function handle(m){
     if(m.type==="error"){say(m.message||"خطا");return}
     if(m.type==="roomCreated"||m.type==="joinedRoom"){
-      roomCode=m.code;playerId=socket&&socket.playerId||playerId;
+      roomCode=m.code;playerId=m.selfId||playerId;
       $("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
       clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId)addRemote(p)});
       renderPlayers(m.players||[]);return;
