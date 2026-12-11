@@ -8,7 +8,7 @@
   $("multi").addEventListener("click",()=>{panel.hidden=!panel.hidden});
   $("mp-close").addEventListener("click",()=>panel.hidden=true);
   const serverInput=$("mp-server");
-  try{serverInput.value=localStorage.getItem("adventurers-server-url")||""}catch{}
+  try{serverInput.value=localStorage.getItem("adventurers-server-url")||"wss://adventurers-multiplayer-nfdd.onrender.com"}catch{serverInput.value="wss://adventurers-multiplayer-nfdd.onrender.com"}
   const nameInput=$("mp-name");
   nameInput.value=playerName||"بازیکن";
   function connect() {
