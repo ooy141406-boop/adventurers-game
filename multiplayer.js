@@ -17,7 +17,7 @@
   if(socket&&socket.readyState===WebSocket.CONNECTING)return true;
   try{socket=new WebSocket(url)}catch(e){say("آدرس سرور معتبر نیست.");return false}
   say("در حال اتصال به سرور...");
-  socket.onopen=()=>{say("به سرور وصل شدی.");$("global-chat-status").textContent="متصل به چت جهانی";};
+  socket.onopen=()=>{say("به سرور وصل شدی.");$("global-chat-status").textContent="چت جهانی متصل است؛ پیام خودت را بفرست.";};
   socket.onclose=()=>{say("اتصال قطع شد. اگر Render خواب بوده، دوباره تلاش کن.");$("global-chat-status").textContent="اتصال چت قطع شد";$("online-count").textContent="● آنلاین: ۰";roomCode="";playersEl.textContent="";clearRemotes()};
   socket.onerror=()=>say("اتصال به سرور برقرار نشد؛ آدرس Render را بررسی کن.");
   socket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handle(m)};
@@ -39,7 +39,7 @@
  function handle(m){
   if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");return}
   if(m.type==="onlineCount"){$("online-count").textContent="● آنلاین: "+m.count.toLocaleString("fa-IR");return}
-  if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");return}
+  if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="چت جهانی فعال است";return}
   if(m.type==="roomCreated"||m.type==="joinedRoom"){
    roomCode=m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
    clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId)addRemote(p)});renderPlayers(m.players||[]);return;
@@ -56,7 +56,17 @@
  $("mp-join").addEventListener("click",()=>{if(!connect())return;const code=$("mp-code").value.trim().toUpperCase();if(code.length!==6){say("کد دعوت باید ۶ حرف یا عدد باشد.");return}chatName=nameInput.value.trim()||playerName;whenReady(()=>send({type:"joinRoom",code,name:chatName,character:sel&&sel.id||"Ranger"}))});
  $("mp-copy").addEventListener("click",async()=>{if(!roomCode){say("اول یک اتاق بساز.");return}try{await navigator.clipboard.writeText(roomCode);say("کد دعوت کپی شد: "+roomCode)}catch{say("کد دعوت: "+roomCode+" (دستی کپی کن)")}});
  $("mp-mission").addEventListener("click",()=>{if(!roomCode){say("اول وارد یک اتاق شو.");return}send({type:"mission",title:"ماجراجویی گروهی در جنگل اسرارآمیز"})});
- $("global-chat-toggle").addEventListener("click",()=>{const box=$("global-chat");box.hidden=!box.hidden;if(!box.hidden){connect();chatName=playerName||"بازیکن";$("global-chat-input").focus()}});
+ $("global-chat-toggle").addEventListener("click",()=>{
+  const box=$("global-chat"),opening=box.hidden;
+  box.hidden=!opening;
+  if(opening){
+   chatName=(nameInput.value||playerName||"بازیکن").trim();
+   $("global-chat-status").textContent="در حال اتصال به چت جهانی...";
+   connect();
+   if(socket&&socket.readyState===WebSocket.OPEN)$("global-chat-status").textContent="متصل به چت جهانی";
+   setTimeout(()=>{if(!box.hidden)$("global-chat-input").focus()},80);
+  }
+ });
  $("global-chat-close").addEventListener("click",()=>$("global-chat").hidden=true);
  $("global-chat-form").addEventListener("submit",e=>{e.preventDefault();const input=$("global-chat-input"),value=input.value.trim();if(!value)return;if(!connect())return;whenReady(()=>{send({type:"globalChat",name:chatName,text:value});input.value=""})});
  function tick(now){requestAnimationFrame(tick);if(roomCode&&socket&&socket.readyState===WebSocket.OPEN&&actor&&mode==="g"&&now-lastSend>90){lastSend=now;const o=actor.root;send({type:"state",x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y})}
