@@ -89,6 +89,27 @@ input:focus{outline:none;border-color:var(--acc)}
 #global-chat header button{width:36px;height:36px;cursor:pointer}
 #global-chat-messages{min-height:80px}
 @media(max-width:600px){#global-chat{right:8px!important;width:calc(100vw - 16px)!important}#global-chat-toggle{right:8px!important}}
+/* Final HUD grid: no controls share the same touch target. */
+#bank{top:calc(8px + env(safe-area-inset-top,0px))!important;right:10px!important;left:auto!important;gap:5px!important;z-index:110!important}
+#multi{left:10px!important;right:auto!important;top:calc(8px + env(safe-area-inset-top,0px))!important;z-index:110!important}
+#shop-open{top:calc(58px + env(safe-area-inset-top,0px))!important;left:50%!important;z-index:110!important}
+#online-count{left:10px!important;top:calc(58px + env(safe-area-inset-top,0px))!important;z-index:110!important}
+#global-chat-toggle{right:10px!important;top:calc(58px + env(safe-area-inset-top,0px))!important;z-index:111!important}
+#global-chat{top:calc(108px + env(safe-area-inset-top,0px))!important;right:10px!important;z-index:150!important}
+#mp-panel{top:calc(108px + env(safe-area-inset-top,0px))!important;z-index:140!important}
+#shop-panel,#coin-shop,#inv,#stp{z-index:200!important}
+#shop-open,#global-chat-toggle,#multi,#online-count,#bank{max-width:calc(50vw - 14px)}
+@media(max-width:700px){
+ #multi{padding:7px 9px!important;font-size:11px!important}
+ #shop-open{padding:7px 10px!important;font-size:11px!important}
+ #global-chat-toggle{padding:7px 9px!important;font-size:11px!important;min-width:0!important}
+ #online-count{font-size:10px!important;padding:7px 8px!important}
+ #bank{gap:3px!important}
+ .pill{height:31px!important;gap:3px!important}
+ .pill svg{width:22px!important;height:22px!important}
+ .pill b{font-size:13px!important;min-width:18px!important}
+ .plus{width:22px!important;height:22px!important;font-size:15px!important}
+}
 </style>
 
 <style>
@@ -350,6 +371,10 @@ function makeHouse(x,z,wall,roofColor,shop=false){
  if(shop){
   block(2.4,.75,.18,0x704522,x,3.0,z-3.05,h);
   block(2.1,.42,.12,0xe4c16b,x,3.02,z-3.17,h);
+  // Hanging wooden market sign with a bright gold shop emblem.
+  block(1.55,.95,.16,0x493323,x,4.25,z-3.12,h);
+  block(1.28,.68,.1,0xe2b94f,x,4.25,z-3.23,h);
+
   // awning and counter
   block(6.5,.18,1.5,0x9c3d35,x,2.85,z-3.7,h);
   block(4.2,1.05,.55,0x76502f,x,0.65,z-3.35,h);
@@ -361,6 +386,27 @@ function makeHouse(x,z,wall,roofColor,shop=false){
 makeHouse(-25,-13,0xb99b70,0x743f36,true);
 makeHouse(-26,20,0xb7a28a,0x405b70,false);
 makeHouse(23,19,0xc5aa79,0x6e4938,false);
+
+/* Grand stone keep: courtyard, curtain walls, four towers, battlements and a gatehouse. */
+const castle=new THREE.Group();G.add(castle);
+const stone=0x9b9b91,stoneDark=0x686e70,roof=0x485b68;
+block(17,.9,15,0x777e78,0,-.05,-43,castle);
+block(16,5,1.1,stone,0,2.5,-50,castle);
+block(16,5,1.1,stone,0,2.5,-36,castle);
+block(1.1,5,14,stone,-7.5,2.5,-43,castle);
+block(1.1,5,14,stone,7.5,2.5,-43,castle);
+for(const [tx,tz] of [[-7.5,-50],[7.5,-50],[-7.5,-36],[7.5,-36]]){
+ const tower=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.55,7,10),mat(stone));tower.position.set(tx,3.5,tz);castle.add(tower);
+ const cap=new THREE.Mesh(new THREE.ConeGeometry(1.65,2.4,8),mat(roof));cap.position.set(tx,8.2,tz);castle.add(cap);
+ for(let k=0;k<4;k++)block(.5,.8,.55,0xb7b6aa,tx+Math.cos(k*Math.PI/2)*1.25,7.2,tz+Math.sin(k*Math.PI/2)*1.25,castle);
+}
+const gate=block(3.2,3.7,.35,0x493326,0,1.85,-35.4,castle);
+block(4.5,.65,.7,0x6d7471,0,4.7,-35.4,castle);
+for(let x=-5.5;x<=5.5;x+=1.8){block(.65,.85,.7,0xb5b3a8,x,5.3,-50,castle);block(.65,.85,.7,0xb5b3a8,x,5.3,-36,castle)}
+const keep=new THREE.Mesh(new THREE.BoxGeometry(6,7,5),mat(0x858a84));keep.position.set(0,3.5,-44);castle.add(keep);
+const keepRoof=new THREE.Mesh(new THREE.ConeGeometry(4.4,3.4,4),mat(roof));keepRoof.position.set(0,8.6,-44);keepRoof.rotation.y=Math.PI/4;castle.add(keepRoof);
+block(.12,4,.12,0x5c352b,2.8,9.3,-44,castle);block(1.7,.9,.08,0xb13f37,3.6,10.5,-44,castle);
+obstacles.push({x:0,z:-43,r:10.2});
 
 function blockedAt(x,z){
  const playerRadius=.58;
@@ -428,16 +474,21 @@ const keys={},jv={x:0,y:0};
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 document.querySelectorAll('[data-u]').forEach(i=>i.src=U(i.dataset.u));
-let coins=0,gems=0;const upd=()=>{$('cn').textContent=coins;$('gn').textContent=gems};
+let coins=500,gems=20;
+try{coins=Number(localStorage.getItem('adv-coins')??500);gems=Number(localStorage.getItem('adv-gems')??20)}catch(e){}
+const saveWallet=()=>{try{localStorage.setItem('adv-coins',String(coins));localStorage.setItem('adv-gems',String(gems))}catch(e){}};
+const upd=()=>{$('cn').textContent=coins.toLocaleString('fa-IR');$('gn').textContent=gems.toLocaleString('fa-IR');saveWallet()};upd();
 window.addCoins=n=>{coins+=n;upd()};window.addGems=n=>{gems+=n;upd()};
 $('cp').onclick=()=>{$('coin-shop').hidden=false;$('coin-shop-balance').textContent=coins.toLocaleString('fa-IR')+' سکه • '+gems.toLocaleString('fa-IR')+' جم'};
 $('gp').onclick=()=>{$('coin-shop').hidden=false;$('coin-shop-balance').textContent=coins.toLocaleString('fa-IR')+' سکه • '+gems.toLocaleString('fa-IR')+' جم'};
-const owned={};const itemNames={sword:'شمشیر آهنی',bow:'کمان شکاری',arrows:'بسته ۲۰ تایی تیر',hero:'توکن کاراکتر ویژه'};
+const owned={};try{Object.assign(owned,JSON.parse(localStorage.getItem('adv-owned')||'{}'))}catch(e){}
+const itemNames={sword:'شمشیر آهنی',bow:'کمان شکاری',arrows:'بسته ۲۰ تایی تیر',hero:'کاراکتر ویژه'};
+const saveOwned=()=>{try{localStorage.setItem('adv-owned',JSON.stringify(owned))}catch(e){}};
 function refreshShop(){const entries=Object.entries(owned).filter(([,n])=>n>0);$('shop-inventory').textContent=entries.length?'خریدهای تو: '+entries.map(([k,n])=>itemNames[k]+' × '+n).join('، '):'کیف خرید: خالی';$('cn').textContent=coins;$('gn').textContent=gems}
 $('shop-open').onclick=()=>{$('shop-panel').hidden=false;refreshShop()};
 $('shop-close').onclick=()=>{$('shop-panel').hidden=true};
 $('coin-shop-close').onclick=()=>{$('coin-shop').hidden=true};
-document.querySelectorAll('[data-buy]').forEach(btn=>btn.addEventListener('click',()=>{const prices={sword:120,bow:150,arrows:35,hero:300},id=btn.dataset.buy,price=prices[id];if(coins<price){$('shop-inventory').textContent='سکه کافی نداری؛ از + کنار سکه می‌توانی با جم سکه بخری.';return}coins-=price;owned[id]=(owned[id]||0)+1;refreshShop();}));
+document.querySelectorAll('[data-buy]').forEach(btn=>btn.addEventListener('click',()=>{const prices={sword:120,bow:150,arrows:35,hero:250},id=btn.dataset.buy,price=prices[id];if(coins<price){$('shop-inventory').textContent='سکه کافی نداری؛ از + کنار سکه می‌توانی با جم سکه بخری.';return}coins-=price;owned[id]=(owned[id]||0)+1;saveOwned();upd();refreshShop();}));
 document.querySelectorAll('[data-exchange]').forEach(btn=>btn.addEventListener('click',()=>{const gemsCost=Number(btn.dataset.exchange),coinsGain={1:100,5:600,10:1500}[gemsCost];if(gems<gemsCost){$('coin-shop-balance').textContent='جم کافی نداری!';return}gems-=gemsCost;coins+=coinsGain;upd();$('coin-shop-balance').textContent=coins.toLocaleString('fa-IR')+' سکه • '+gems.toLocaleString('fa-IR')+' جم'}));
 $('grid').innerHTML='<i></i>'.repeat(12);
 $('bag').onpointerdown=e=>{e.preventDefault();$('inv').hidden=false};
