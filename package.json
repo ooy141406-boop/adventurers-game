@@ -6,12 +6,15 @@
   "scripts": {
     "build": "bash scripts/build-www.sh",
     "serve": "python3 -m http.server 8000",
-    "android:sync": "npm run build && npx cap sync android"
+    "android:sync": "npm run build && npx cap sync android",
+    "start": "node server/index.js",
+    "start:server": "node server/index.js"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",
     "@capacitor/cli": "^6.1.0",
-    "@capacitor/core": "^6.1.0"
+    "@capacitor/core": "^6.1.0",
+    "ws": "^8.18.3"
   },
   "devDependencies": {
     "three": "0.147.0"
