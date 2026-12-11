@@ -38,7 +38,7 @@ wss.on("connection", ws => {
       const code=makeCode(), room={players:new Map()};
       const p={id:ws.playerId,ws,name:String(msg.name||"بازیکن").slice(0,16),character:String(msg.character||"Ranger").slice(0,32),x:0,y:0,z:0,rotation:0};
       room.players.set(p.id,p); rooms.set(code,room); ws.roomCode=code;
-      send(ws,{type:"roomCreated",code,players:roomSnapshot(room)}); return;
+      send(ws,{type:"roomCreated",code,selfId:ws.playerId,players:roomSnapshot(room)}); return;
     }
     if (msg.type==="joinRoom") {
       const code=String(msg.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
@@ -48,7 +48,7 @@ wss.on("connection", ws => {
       leave(ws);
       const p={id:ws.playerId,ws,name:String(msg.name||"بازیکن").slice(0,16),character:String(msg.character||"Ranger").slice(0,32),x:0,y:0,z:0,rotation:0};
       room.players.set(p.id,p);ws.roomCode=code;
-      send(ws,{type:"joinedRoom",code,players:roomSnapshot(room)});
+      send(ws,{type:"joinedRoom",code,selfId:ws.playerId,players:roomSnapshot(room)});
       broadcast(room,{type:"playerJoined",player:{id:p.id,name:p.name,character:p.character},players:roomSnapshot(room)},ws); return;
     }
     const room=ws.roomCode&&rooms.get(ws.roomCode); if(!room) return;
