@@ -388,24 +388,24 @@ makeHouse(-26,20,0xb7a28a,0x405b70,false);
 makeHouse(23,19,0xc5aa79,0x6e4938,false);
 
 /* Grand stone keep: courtyard, curtain walls, four towers, battlements and a gatehouse. */
-const castle=new THREE.Group();G.add(castle);
+const castleKeep=new THREE.Group();G.add(castleKeep);
 const stone=0x9b9b91,stoneDark=0x686e70,roof=0x485b68;
-block(17,.9,15,0x777e78,0,-.05,-43,castle);
-block(16,5,1.1,stone,0,2.5,-50,castle);
-block(16,5,1.1,stone,0,2.5,-36,castle);
-block(1.1,5,14,stone,-7.5,2.5,-43,castle);
-block(1.1,5,14,stone,7.5,2.5,-43,castle);
+block(17,.9,15,0x777e78,0,-.05,-43,castleKeep);
+block(16,5,1.1,stone,0,2.5,-50,castleKeep);
+block(16,5,1.1,stone,0,2.5,-36,castleKeep);
+block(1.1,5,14,stone,-7.5,2.5,-43,castleKeep);
+block(1.1,5,14,stone,7.5,2.5,-43,castleKeep);
 for(const [tx,tz] of [[-7.5,-50],[7.5,-50],[-7.5,-36],[7.5,-36]]){
- const tower=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.55,7,10),mat(stone));tower.position.set(tx,3.5,tz);castle.add(tower);
- const cap=new THREE.Mesh(new THREE.ConeGeometry(1.65,2.4,8),mat(roof));cap.position.set(tx,8.2,tz);castle.add(cap);
- for(let k=0;k<4;k++)block(.5,.8,.55,0xb7b6aa,tx+Math.cos(k*Math.PI/2)*1.25,7.2,tz+Math.sin(k*Math.PI/2)*1.25,castle);
+ const tower=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.55,7,10),mat(stone));tower.position.set(tx,3.5,tz);castleKeep.add(tower);
+ const cap=new THREE.Mesh(new THREE.ConeGeometry(1.65,2.4,8),mat(roof));cap.position.set(tx,8.2,tz);castleKeep.add(cap);
+ for(let k=0;k<4;k++)block(.5,.8,.55,0xb7b6aa,tx+Math.cos(k*Math.PI/2)*1.25,7.2,tz+Math.sin(k*Math.PI/2)*1.25,castleKeep);
 }
-const gate=block(3.2,3.7,.35,0x493326,0,1.85,-35.4,castle);
-block(4.5,.65,.7,0x6d7471,0,4.7,-35.4,castle);
-for(let x=-5.5;x<=5.5;x+=1.8){block(.65,.85,.7,0xb5b3a8,x,5.3,-50,castle);block(.65,.85,.7,0xb5b3a8,x,5.3,-36,castle)}
-const keep=new THREE.Mesh(new THREE.BoxGeometry(6,7,5),mat(0x858a84));keep.position.set(0,3.5,-44);castle.add(keep);
-const keepRoof=new THREE.Mesh(new THREE.ConeGeometry(4.4,3.4,4),mat(roof));keepRoof.position.set(0,8.6,-44);keepRoof.rotation.y=Math.PI/4;castle.add(keepRoof);
-block(.12,4,.12,0x5c352b,2.8,9.3,-44,castle);block(1.7,.9,.08,0xb13f37,3.6,10.5,-44,castle);
+const gate=block(3.2,3.7,.35,0x493326,0,1.85,-35.4,castleKeep);
+block(4.5,.65,.7,0x6d7471,0,4.7,-35.4,castleKeep);
+for(let x=-5.5;x<=5.5;x+=1.8){block(.65,.85,.7,0xb5b3a8,x,5.3,-50,castleKeep);block(.65,.85,.7,0xb5b3a8,x,5.3,-36,castleKeep)}
+const keep=new THREE.Mesh(new THREE.BoxGeometry(6,7,5),mat(0x858a84));keep.position.set(0,3.5,-44);castleKeep.add(keep);
+const keepRoof=new THREE.Mesh(new THREE.ConeGeometry(4.4,3.4,4),mat(roof));keepRoof.position.set(0,8.6,-44);keepRoof.rotation.y=Math.PI/4;castleKeep.add(keepRoof);
+block(.12,4,.12,0x5c352b,2.8,9.3,-44,castleKeep);block(1.7,.9,.08,0xb13f37,3.6,10.5,-44,castleKeep);
 obstacles.push({x:0,z:-43,r:10.2});
 
 function blockedAt(x,z){
