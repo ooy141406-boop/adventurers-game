@@ -3,11 +3,87 @@ const { WebSocketServer, WebSocket } = require("ws");
 const PORT = Number(process.env.PORT || 10000);
 const rooms = new Map();
 const clients = new Set();
+const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\\/$/, "");
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const dbReady = !!(SUPABASE_URL && SUPABASE_KEY);
+async function dbRequest(path, options={}) {
+  if (!dbReady) throw new Error("Supabase environment variables are missing");
+  const headers = { apikey: SUPABASE_KEY, "content-type": "application/json", ...(options.headers || {}) };
+  // Legacy service_role keys are JWTs. New sb_secret keys must be sent only as apikey.
+  if (SUPABASE_KEY.startsWith("eyJ")) headers.Authorization = "Bearer " + SUPABASE_KEY;
+  const response = await fetch(SUPABASE_URL + "/rest/v1/" + path, { ...options, headers });
+  if (!response.ok) throw new Error("Supabase HTTP " + response.status + ": " + (await response.text()).slice(0, 400));
+  if (response.status === 204) return null;
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+async function loadProfile(ws, playerKey, name, character) {
+  try {
+    let rows = await dbRequest("game_players?player_key=eq." + encodeURIComponent(playerKey) + "&select=player_key,display_name,character_id,level,gold,gems,inventory&limit=1");
+    let profile = rows && rows[0];
+    if (!profile) {
+      const created = await dbRequest("game_players?on_conflict=player_key&select=player_key,display_name,character_id,level,gold,gems,inventory", {
+        method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=representation"},
+        body:JSON.stringify({player_key:playerKey,display_name:name,character_id:character,level:1,gold:500,gems:20,inventory:{owned:{},equipped:""}})
+      });
+      profile = created && created[0];
+    }
+    if (profile) send(ws,{type:"profileLoaded",profile});
+  } catch (e) {
+    console.error("Supabase profile load failed:", e.message);
+    send(ws,{type:"profileError",message:"ذخیره‌ساز موقتاً در دسترس نیست؛ اطلاعات محلی حفظ می‌شود."});
+  }
+}
+async function saveProfile(ws, data) {
+  if (!dbReady || !ws.playerKey || !data || typeof data !== "object") return;
+  const safeInt = (v, fallback, max=1000000000) => Number.isSafeInteger(Number(v)) ? Math.max(0,Math.min(max,Number(v))) : fallback;
+  const inventory = data.inventory && typeof data.inventory === "object" ? data.inventory : {};
+  const owned = inventory.owned && typeof inventory.owned === "object" ? inventory.owned : {};
+  const cleanOwned = {};
+  for (const k of ["sword","bow","arrows","hero"]) cleanOwned[k] = safeInt(owned[k],0,9999);
+  const payload = {
+    player_key:ws.playerKey,
+    display_name:String(data.display_name || ws.playerName || "بازیکن").slice(0,24),
+    character_id:String(data.character_id || "Ranger").slice(0,32),
+    level:safeInt(data.level,1,999),
+    gold:safeInt(data.gold,500),
+    gems:safeInt(data.gems,20,100000000),
+    inventory:{owned:cleanOwned,equipped:["sword","bow"].includes(inventory.equipped)?inventory.equipped:""}
+  };
+  try {
+    await dbRequest("game_players?on_conflict=player_key", {
+      method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+      body:JSON.stringify(payload)
+    });
+    send(ws,{type:"profileSaved"});
+  } catch(e) {
+    console.error("Supabase profile save failed:",e.message);
+    send(ws,{type:"profileError",message:"ذخیره اطلاعات انجام نشد؛ اتصال را بررسی می‌کنیم."});
+  }
+}
+async function persistChat(name, text, playerKey) {
+  if (!dbReady) return null;
+  try {
+    const rows = await dbRequest("global_chat?select=id,player_name,message,created_at", {
+      method:"POST",headers:{Prefer:"return=representation"},
+      body:JSON.stringify({player_key:playerKey || "guest",player_name:name,message:text})
+    });
+    return rows && rows[0] || null;
+  } catch(e) { console.error("Supabase chat save failed:",e.message); return null; }
+}
+async function sendChatHistory(ws) {
+  if (!dbReady) return;
+  try {
+    const rows=await dbRequest("global_chat?select=player_name,message,created_at&order=created_at.desc&limit=40");
+    send(ws,{type:"chatHistory",messages:(rows||[]).reverse().map(r=>({name:r.player_name,text:r.message,at:r.created_at}))});
+  } catch(e) { console.error("Supabase chat history failed:",e.message); }
+}
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
   res.end(JSON.stringify({ ok: true, service: "adventurers-multiplayer", rooms: rooms.size, online: clients.size }));
 });
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
+rooms.set("WORLD",{players:new Map()});
 const send = (ws, data) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data)); };
 const roomSnapshot = room => [...room.players.values()].map(p => ({ id:p.id, name:p.name, character:p.character, x:p.x, y:p.y, z:p.z, rotation:p.rotation }));
 function broadcast(room, data, except) { for (const p of room.players.values()) if (p.ws !== except) send(p.ws, data); }
@@ -23,11 +99,11 @@ function leave(ws) {
   const room=rooms.get(code); ws.roomCode=null; if(!room) return;
   room.players.delete(ws.playerId);
   broadcast(room,{type:"playerLeft",id:ws.playerId,players:roomSnapshot(room)});
-  if(room.players.size===0) rooms.delete(code);
+  if(room.players.size===0 && code!=="WORLD") rooms.delete(code);
 }
 wss.on("connection", ws => {
-  ws.playerId = Math.random().toString(36).slice(2,10); ws.roomCode = null; ws.lastChatAt=0;
-  clients.add(ws); send(ws,{type:"onlineCount",count:clients.size}); onlineUpdate();
+  ws.playerId = Math.random().toString(36).slice(2,10); ws.roomCode = null; ws.lastChatAt=0; ws.playerKey=null; ws.playerName="بازیکن";
+  clients.add(ws); send(ws,{type:"onlineCount",count:clients.size}); onlineUpdate(); sendChatHistory(ws);
   ws.on("message", raw => {
     let msg; try { msg=JSON.parse(raw.toString()); } catch { return send(ws,{type:"error",message:"پیام نامعتبر است"}); }
     if (!msg || typeof msg.type!=="string") return;
@@ -36,8 +112,25 @@ wss.on("connection", ws => {
       if(!text)return;
       if(now-ws.lastChatAt<650)return send(ws,{type:"chatError",message:"برای ارسال پیام کمی صبر کن."});
       ws.lastChatAt=now;
-      broadcastAll({type:"globalChat",name:String(msg.name||"بازیکن").slice(0,16),text,at:now}); return;
+      const name=String(msg.name||"بازیکن").slice(0,16);
+      persistChat(name,text,ws.playerKey).then(saved=>{
+        broadcastAll({type:"globalChat",id:saved&&saved.id,name,text,at:saved?saved.created_at:now});
+      }); return;
     }
+    if (msg.type==="enterWorld") {
+      const playerKey=String(msg.playerKey||"").slice(0,80);
+      if(!/^[a-zA-Z0-9-]{16,80}$/.test(playerKey)) return send(ws,{type:"error",message:"شناسه بازیکن معتبر نیست؛ بازی را دوباره بارگذاری کن."});
+      leave(ws);
+      const room=rooms.get("WORLD");
+      const p={id:ws.playerId,ws,name:String(msg.name||"بازیکن").slice(0,16),character:String(msg.character||"Ranger").slice(0,32),x:0,y:0,z:0,rotation:0};
+      ws.playerKey=playerKey;ws.playerName=p.name;ws.roomCode="WORLD";
+      room.players.set(p.id,p);
+      send(ws,{type:"worldJoined",code:"WORLD",selfId:ws.playerId,players:roomSnapshot(room)});
+      broadcast(room,{type:"playerJoined",player:{id:p.id,name:p.name,character:p.character},players:roomSnapshot(room)},ws);
+      loadProfile(ws,playerKey,p.name,p.character);
+      return;
+    }
+    if (msg.type==="saveProfile") { saveProfile(ws,msg.profile); return; }
     if (msg.type==="createRoom") {
       leave(ws); const code=makeCode(), room={players:new Map()};
       const p={id:ws.playerId,ws,name:String(msg.name||"بازیکن").slice(0,16),character:String(msg.character||"Ranger").slice(0,32),x:0,y:0,z:0,rotation:0};
