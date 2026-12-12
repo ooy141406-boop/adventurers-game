@@ -5,7 +5,7 @@
  const say=t=>{status.textContent=t};
  const addEvent=t=>{const p=document.createElement("div");p.textContent=t;eventsEl.prepend(p);while(eventsEl.children.length>5)eventsEl.lastChild.remove()};
  function chatLine(name,text){const p=document.createElement("div");p.textContent=name+": "+text;chatBox.appendChild(p);while(chatBox.children.length>80)chatBox.firstChild.remove();chatBox.scrollTop=chatBox.scrollHeight}
- $("multi").addEventListener("click",()=>{panel.hidden=!panel.hidden});
+ $("multi")?.addEventListener("click",()=>{panel.hidden=!panel.hidden});
  $("mp-close").addEventListener("click",()=>panel.hidden=true);
  const serverInput=$("mp-server");
  try{serverInput.value=localStorage.getItem("adventurers-server-url")||"wss://adventurers-multiplayer-nfdd.onrender.com"}catch{serverInput.value="wss://adventurers-multiplayer-nfdd.onrender.com"}
@@ -79,14 +79,21 @@
  }
  function closeVoice(){voicePendingStart=false;for(const pc of voicePeers.values())pc.close();voicePeers.clear();pendingIce.clear();audioBin.innerHTML="";if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null}voiceEnabled=false;voiceBtn.setAttribute("aria-pressed","false");voiceBtn.textContent="🎙️ ویس جهانی"}
  async function startVoice(){
-  if(voiceEnabled)return;
-  if(roomCode!=="WORLD"){voicePendingStart=true;voiceSay("در حال ورود به دنیای مشترک...");if(!connect())return;whenReady(()=>{if(roomCode!=="WORLD")send({type:"enterWorld",name:chatName||playerName||"بازیکن",character:sel&&sel.id||"Ranger"})});return}
+  if(voiceEnabled&&voiceStream){if(roomCode==="WORLD")for(const id of remotes.keys())await callPeer(id);return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){voiceSay("میکروفون پشتیبانی نمی‌شود؛ با Chrome و HTTPS وارد شو.");return}
   try{
+   // Request microphone directly inside the user's tap, before any WebSocket wait.
    voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-   voiceEnabled=true;voiceBtn.setAttribute("aria-pressed","true");voiceBtn.textContent="🔴 خاموش کردن ویس";voiceSay("میکروفون روشن است؛ در حال اتصال به بازیکنان...");
+   voiceEnabled=true;voiceBtn.setAttribute("aria-pressed","true");voiceBtn.textContent="🔴 خاموش کردن ویس";
+   if(roomCode!=="WORLD"){
+    voicePendingStart=true;voiceSay("میکروفون روشن شد؛ در حال ورود به دنیای مشترک...");
+    if(!connect())throw new Error("اتصال به سرور برقرار نشد");
+    whenReady(()=>{if(roomCode!=="WORLD")send({type:"enterWorld",name:chatName||playerName||"بازیکن",character:sel&&sel.id||"Ranger"})});
+    return;
+   }
+   voiceSay("میکروفون روشن است؛ در حال اتصال به بازیکنان...");
    for(const id of remotes.keys())await callPeer(id);
-  }catch(e){closeVoice();voiceSay(e.name==="NotAllowedError"?"اجازه میکروفون داده نشده؛ دسترسی میکروفون سایت را فعال کن.":"میکروفون در دسترس نیست.")}
+  }catch(e){closeVoice();voiceSay(e.name==="NotAllowedError"?"اجازه میکروفون داده نشده؛ دسترسی میکروفون سایت را فعال کن.":(e.message||"میکروفون در دسترس نیست."))}
  }
  voiceBtn.addEventListener("click",()=>{if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}voicePendingStart=true;startVoice()});
  function handle(m){
@@ -97,7 +104,7 @@
   if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="پیام برای همه بازیکنان آنلاین ارسال شد";return}
   if(m.type==="worldJoined"||m.type==="roomCreated"||m.type==="joinedRoom"){
    roomCode=m.type==="worldJoined"?"WORLD":m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
-   clearRemotes();const remotePlayers=(m.players||[]).filter(p=>p.id!==playerId);const loads=remotePlayers.map(p=>{if(voiceEnabled&&playerId<p.id)callPeer(p.id);return addRemote(p)});renderPlayers(m.players||[]);if(voicePendingStart){voicePendingStart=false;Promise.all(loads).then(()=>startVoice())}return;
+   clearRemotes();const remotePlayers=(m.players||[]).filter(p=>p.id!==playerId);const loads=remotePlayers.map(p=>{if(voiceEnabled&&playerId<p.id)callPeer(p.id);return addRemote(p)});renderPlayers(m.players||[]);if(voicePendingStart){voicePendingStart=false;Promise.all(loads).then(()=>{for(const id of remotes.keys())callPeer(id);voiceSay("🎙️ ویس آماده است؛ با دوستان صحبت کن.")})}return;
   }
   if(m.type==="playerJoined"){addRemote(m.player);if(voiceEnabled&&m.player&&playerId<m.player.id)callPeer(m.player.id);renderPlayers(m.players||[]);return}
   if(m.type==="playerLeft"){const r=remotes.get(m.id);if(r)G.remove(r.root);remotes.delete(m.id);const pc=voicePeers.get(m.id);if(pc)pc.close();voicePeers.delete(m.id);const au=$("voice-audio-"+m.id);if(au)au.remove();renderPlayers(m.players||[]);return}
