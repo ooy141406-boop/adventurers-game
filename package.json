@@ -1,8 +1,8 @@
 {
-  "name": "adventurers-game",
+  "name": "nexora-game",
   "version": "1.0.0",
   "private": true,
-  "description": "Adventurers - 3D mobile game (Three.js + Capacitor)",
+  "description": "NEXORA - 3D open-world mobile game (Three.js + Capacitor)",
   "scripts": {
     "build": "bash scripts/build-www.sh",
     "serve": "python3 -m http.server 8000",
