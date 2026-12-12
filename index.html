@@ -403,7 +403,7 @@ async function pick(c){
  if(c.locked){$('msg').textContent='مدل این کاراکتر توی پک رایگان نیست';return}
  $('msg').textContent='در حال بارگذاری کاراکتر...';sel=c;CH.forEach(x=>x.el.classList.toggle('sel',x===c));$('pn').textContent=c.fa;
  $('go2').disabled=true;
- try{const a=await actorOf(c);if(sel!==c)return;
+ try{const a=await Promise.race([actorOf(c),new Promise((_,reject)=>setTimeout(()=>reject(new Error('character model timeout')),12000))]);if(sel!==c)return;
   if(actor)actor.root.parent&&actor.root.parent.remove(actor.root);
   actor=a;a.root.position.set(0,0,0);a.root.rotation.y=0;P.add(a.root);a.play('Idle_A');$('msg').textContent='کاراکتر آماده است؛ شروع بازی را بزن.';$('go2').disabled=false}
  catch(e){console.error('Character model failed; using built-in NEXORA avatar:',e);if(sel!==c)return;
