@@ -3,6 +3,7 @@ const { WebSocketServer, WebSocket } = require("ws");
 const PORT = Number(process.env.PORT || 10000);
 const rooms = new Map();
 const clients = new Set();
+const chatHistory = [];
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
   res.end(JSON.stringify({ ok: true, service: "adventurers-multiplayer", rooms: rooms.size, online: clients.size }));
@@ -27,7 +28,7 @@ function leave(ws) {
 }
 wss.on("connection", ws => {
   ws.playerId = Math.random().toString(36).slice(2,10); ws.roomCode = null; ws.lastChatAt=0;
-  clients.add(ws); send(ws,{type:"onlineCount",count:clients.size}); onlineUpdate();
+  clients.add(ws); send(ws,{type:"onlineCount",count:clients.size}); send(ws,{type:"chatHistory",messages:chatHistory.slice(-30)}); onlineUpdate();
   ws.on("message", raw => {
     let msg; try { msg=JSON.parse(raw.toString()); } catch { return send(ws,{type:"error",message:"پیام نامعتبر است"}); }
     if (!msg || typeof msg.type!=="string") return;
@@ -36,7 +37,7 @@ wss.on("connection", ws => {
       if(!text)return;
       if(now-ws.lastChatAt<650)return send(ws,{type:"chatError",message:"برای ارسال پیام کمی صبر کن."});
       ws.lastChatAt=now;
-      broadcastAll({type:"globalChat",name:String(msg.name||"بازیکن").slice(0,16),text,at:now}); return;
+      const line={type:"globalChat",name:String(msg.name||"بازیکن").slice(0,16),text,at:now};chatHistory.push(line);if(chatHistory.length>60)chatHistory.shift();broadcastAll(line); return;
     }
     if (msg.type==="createRoom") {
       leave(ws); const code=makeCode(), room={players:new Map()};
