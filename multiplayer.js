@@ -57,7 +57,7 @@
  };
  function clearRemotes(){for(const r of remotes.values())G.remove(r.root);remotes.clear()}
  
- const voiceBtn=$("voice-toggle"),voiceStatus=$("voice-status"),audioBin=$("voice-audio-bin");
+ const voiceBtn=$("voice-toggle"),voiceStatus=$("voice-status"),audioBin=$("voice-audio-bin");audioBin.hidden=false;
  function voiceSay(t){voiceStatus.textContent=t}
  function makePeer(id){
   if(voicePeers.has(id))return voicePeers.get(id);
@@ -95,7 +95,7 @@
    for(const id of remotes.keys())await callPeer(id);
   }catch(e){closeVoice();voiceSay(e.name==="NotAllowedError"?"اجازه میکروفون داده نشده؛ دسترسی میکروفون سایت را فعال کن.":(e.message||"میکروفون در دسترس نیست."))}
  }
- voiceBtn.addEventListener("click",()=>{if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}voicePendingStart=true;startVoice()});
+ voiceBtn.addEventListener("click",()=>{if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}voicePendingStart=true;startVoice()});window.adventurersToggleVoice=()=>voiceBtn.click();
  function handle(m){
   if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
   if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");if(m.type==="chatError")$("global-chat-status").textContent=m.message||"ارسال پیام ناموفق بود";return}
@@ -113,7 +113,7 @@
   if(m.type==="leftRoom"){roomCode="";clearRemotes();closeVoice();say("از اتاق خارج شدی.");return}
  }
  function renderPlayers(list){playersEl.textContent="بازیکنان آنلاین جهان: "+list.length}
- function whenReady(fn){const poll=()=>{if(socket&&socket.readyState===WebSocket.OPEN)fn();else if(socket&&socket.readyState===WebSocket.CONNECTING)setTimeout(poll,150);else connect()&&setTimeout(poll,150)};poll()}
+ function whenReady(fn){let tries=0,done=false;const poll=()=>{if(done)return;if(socket&&socket.readyState===WebSocket.OPEN){done=true;fn();return}if(++tries>60){done=true;say("اتصال به سرور زمان‌بر شد؛ دوباره تلاش کن.");$("global-chat-status").textContent="اتصال به سرور برقرار نشد.";return}if(!socket||socket.readyState===WebSocket.CLOSED||socket.readyState===WebSocket.CLOSING)connect();setTimeout(poll,150)};poll()}
  $("mp-create").addEventListener("click",()=>{if(!connect())return;chatName=nameInput.value.trim()||playerName;whenReady(()=>send({type:"createRoom",name:chatName,character:sel&&sel.id||"Ranger"}))});
  $("mp-join").addEventListener("click",()=>{if(!connect())return;const code=$("mp-code").value.trim().toUpperCase();if(code.length!==6){say("کد دعوت باید ۶ حرف یا عدد باشد.");return}chatName=nameInput.value.trim()||playerName;whenReady(()=>send({type:"joinRoom",code,name:chatName,character:sel&&sel.id||"Ranger"}))});
  $("mp-copy").addEventListener("click",async()=>{if(roomCode!=="WORLD"){say("اتصال به دنیای مشترک برقرار می‌شود.");return}try{await navigator.clipboard.writeText(roomCode);say("کد دعوت کپی شد: "+roomCode)}catch{say("کد دعوت: "+roomCode+" (دستی کپی کن)")}});
@@ -123,8 +123,8 @@
   if(opening){
    chatName=(nameInput.value||playerName||"بازیکن").trim();
    $("global-chat-status").textContent="در حال اتصال به چت جهانی...";
-   if(connect())whenReady(()=>{if(roomCode!=="WORLD")send({type:"enterWorld",name:chatName,character:sel&&sel.id||"Ranger"});$("global-chat-status").textContent="به چت جهانی وصل شدی؛ پیام بنویس."});
-   setTimeout(()=>{if(!box.hidden)$("global-chat-input").focus()},100);
+   if(connect())whenReady(()=>{$("global-chat-status").textContent="چت جهانی متصل است؛ پیام خودت را بنویس."});
+   setTimeout(()=>{if(!box.hidden)$("global-chat-input").focus()},120);
   }
  });
  $("global-chat-close").addEventListener("click",()=>$("global-chat").hidden=true);
