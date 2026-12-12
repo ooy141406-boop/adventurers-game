@@ -1,4 +1,4 @@
-# ماجراجویان (Adventurers)
+# NEXORA — جهان‌های آزاد
 
 بازی سه‌بعدی موبایلی: ورود با اسم ← انتخاب شخصیت ← راه رفتن، نگاه کردن به اطراف، پرش و استفاده از آیتم.
 
@@ -15,7 +15,7 @@
 5. تب Actions ← «Deploy to GitHub Pages» (با هر push روی main خودکار اجرا می‌شود). بعد از یکی دو دقیقه لینک `https://USERNAME.github.io/REPO/` فعال می‌شود.
 
 ## ساخت APK با GitHub Actions
-تب Actions ← «Build Android APK» ← Run workflow. بعد از چند دقیقه فایل `adventurers-apk` (app-debug.apk) را از پایین صفحه‌ی اجرا (Artifacts) دانلود کن و روی گوشی نصب کن (باید «نصب از منبع ناشناس» را اجازه بدهی).
+تب Actions ← «Build Android APK» ← Run workflow. بعد از چند دقیقه فایل `nexora-apk` (app-debug.apk) را از پایین صفحه‌ی اجرا (Artifacts) دانلود کن و روی گوشی نصب کن (باید «نصب از منبع ناشناس» را اجازه بدهی).
 اگر یک تگ مثل `v1.0` بسازی و push کنی، APK به بخش Releases هم اضافه می‌شود.
 این APK با کلید debug امضا شده؛ برای گوگل‌پلی باید نسخه‌ی release با کلید خودت ساخته شود.
 
