@@ -1,6 +1,6 @@
 {
-  "name": "AURELIA: سرزمین‌های بی‌کران",
-  "short_name": "AURELIA",
+  "name": "NEXORA: جهان‌های آزاد",
+  "short_name": "NEXORA",
   "lang": "fa",
   "dir": "rtl",
   "start_url": ".",
@@ -11,7 +11,7 @@
   "theme_color": "#071a31",
   "icons": [
     {
-      "src": "icons/aurelia-mark.svg",
+      "src": "icons/nexora-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
