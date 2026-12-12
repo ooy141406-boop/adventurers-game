@@ -72,6 +72,7 @@
   if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
   if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");if(m.type==="chatError")$("global-chat-status").textContent=m.message||"ارسال پیام ناموفق بود";return}
   if(m.type==="onlineCount"){$("online-count").textContent="● آنلاین: "+m.count.toLocaleString("fa-IR");return}
+  if(m.type==="chatHistory"){(m.messages||[]).forEach(line=>chatLine(line.name||"بازیکن",line.text||""));return}
   if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="پیام برای همه بازیکنان آنلاین ارسال شد";return}
   if(m.type==="roomCreated"||m.type==="joinedRoom"){
    roomCode=m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
@@ -102,7 +103,7 @@
  });
  $("global-chat-close").addEventListener("click",()=>$("global-chat").hidden=true);
  $("global-chat-form").addEventListener("submit",e=>{e.preventDefault();const input=$("global-chat-input"),value=input.value.trim();if(!value)return;if(!connect())return;whenReady(()=>{send({type:"globalChat",name:chatName,text:value});input.value=""})});
- function tick(now){requestAnimationFrame(tick);if(roomCode&&socket&&socket.readyState===WebSocket.OPEN&&actor&&mode==="g"&&now-lastSend>90){lastSend=now;const o=actor.root;send({type:"state",x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y})}
+ function tick(now){requestAnimationFrame(tick);
   for(const r of remotes.values()){const t=r.target,o=r.root.position;o.x+=(t.x-o.x)*.28;o.y+=(t.y-o.y)*.28;o.z+=(t.z-o.z)*.28;let d=t.rotation-r.root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));r.root.rotation.y+=d*.28;const moving=Math.hypot(t.x-o.x,t.z-o.z)>.08,next=moving?"run":"idle";if(r.mixer&&r.motion!==next){const clip=r.clips[moving?"Running_A":"Idle_A"]||r.clips[moving?"Walking_B":"Idle_A"];if(clip){const action=r.mixer.clipAction(clip);action.reset().fadeIn(.18).play();if(r.action)r.action.fadeOut(.18);r.action=action;r.motion=next}}if(r.mixer)r.mixer.update(.016)}
  }
  requestAnimationFrame(tick);
