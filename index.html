@@ -210,7 +210,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
   <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
   <button class="btn" id="go1">ادامه</button>
-  <div id="build-version" dir="ltr">NEXORA · VERSION 26</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
+  <div id="build-version" dir="ltr">NEXORA · VERSION 27</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
 </section>
 <section class="s" id="s2">
   <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
@@ -274,11 +274,11 @@ input:focus{outline:none;border-color:var(--acc)}
 <script>
 window.addEventListener('error',function(e){
  const v=document.getElementById('build-version');
- if(v&&e&&e.message){v.textContent='NEXORA · VERSION 26 · LOAD ERROR';v.title=e.message;}
+ if(v&&e&&e.message){v.textContent='NEXORA · VERSION 27 · LOAD ERROR';v.title=e.message;}
 });
 window.addEventListener('unhandledrejection',function(e){
  const v=document.getElementById('build-version');
- if(v){v.textContent='NEXORA · VERSION 26 · STARTUP ERROR';v.title=String(e.reason||'Unknown error');}
+ if(v){v.textContent='NEXORA · VERSION 27 · STARTUP ERROR';v.title=String(e.reason||'Unknown error');}
 });
 </script>
 <script>
@@ -320,6 +320,14 @@ const G=new THREE.Scene();light(G);
 /* NEXORA: full replacement open world */
 G.background=new THREE.Color(0x9bb7c8);G.fog=new THREE.Fog(0x9bb7c8,330,820);
 const mat=color=>new THREE.MeshLambertMaterial({color});
+function block(w,h,d,color,x,y,z,parent=G){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
 const obstacles=[];
 const seeded=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const heightAt=(x,z)=>Math.sin(x*.009)*5+Math.cos(z*.011)*4+Math.sin((x+z)*.006)*3+Math.cos(Math.hypot(x-210,z+150)*.018)*3-10;
