@@ -210,7 +210,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
   <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
   <button class="btn" id="go1">ادامه</button>
-  <div id="build-version" dir="ltr">NEXORA · VERSION 21</div>
+  <div id="build-version" dir="ltr">NEXORA · VERSION 22</div>
 </section>
 <section class="s" id="s2">
   <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
@@ -271,8 +271,18 @@ input:focus{outline:none;border-color:var(--acc)}
   <div id="stp" hidden><div id="stc"><h2 style="margin:0;font-size:20px">تنظیمات</h2><p style="margin:14px 0 6px">حساسیت نگاه کردن</p><input type="range" id="sens" min="0.3" max="2" step="0.1" value="1"><div style="height:14px"></div><button class="btn" id="stx">بستن</button></div></div>
   <div id="inv" hidden><div id="invc"><h2 style="margin:0;font-size:20px">🎒 کوله‌پشتی</h2><p id="equipped-label">تجهیز فعلی: دست خالی</p><div id="grid"></div><div id="inventory-items"></div><button class="btn" id="invx">بستن</button></div></div>
 </section>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" onerror="this.onerror=null;document.write('<script src=https://unpkg.com/three@0.147.0/build/three.min.js><\\/script>')"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js" onerror="this.onerror=null;document.write('<script src=https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js><\\/script>')"></script>
+<script>
+window.addEventListener('error',function(e){
+ const v=document.getElementById('build-version');
+ if(v&&e&&e.message){v.textContent='NEXORA · VERSION 22 · LOAD ERROR';v.title=e.message;}
+});
+window.addEventListener('unhandledrejection',function(e){
+ const v=document.getElementById('build-version');
+ if(v){v.textContent='NEXORA · VERSION 22 · STARTUP ERROR';v.title=String(e.reason||'Unknown error');}
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js'"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js'"></script>
 <script>
 const ASSETS={};
 const U=p=>ASSETS[p]||p;
