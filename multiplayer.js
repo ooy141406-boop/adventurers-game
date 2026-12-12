@@ -1,6 +1,6 @@
 (() => {
  const $=id=>document.getElementById(id),panel=$("mp-panel"),status=$("mp-status"),playersEl=$("mp-players"),eventsEl=$("mp-events");
- let socket=null,roomCode="",playerId="",lastSend=0,chatName="بازیکن",voiceStream=null,voiceEnabled=false;const voicePeers=new Map(),pendingIce=new Map();
+ let socket=null,roomCode="",playerId="",lastSend=0,chatName="بازیکن",voiceStream=null,voiceEnabled=false,voicePendingStart=false;const voicePeers=new Map(),pendingIce=new Map();
  const remotes=new Map(),chatBox=$("global-chat-messages");
  const say=t=>{status.textContent=t};
  const addEvent=t=>{const p=document.createElement("div");p.textContent=t;eventsEl.prepend(p);while(eventsEl.children.length>5)eventsEl.lastChild.remove()};
@@ -65,27 +65,30 @@
   voicePeers.set(id,pc);
   if(voiceStream)voiceStream.getTracks().forEach(track=>pc.addTrack(track,voiceStream));
   pc.onicecandidate=e=>{if(e.candidate)send({type:"voiceSignal",to:id,signal:{candidate:e.candidate}})};
-  pc.ontrack=e=>{let audio=document.getElementById("voice-audio-"+id);if(!audio){audio=document.createElement("audio");audio.id="voice-audio-"+id;audio.autoplay=true;audio.playsInline=true;audioBin.appendChild(audio)}audio.srcObject=e.streams[0];audio.play().catch(()=>voiceSay("برای شنیدن صدای دوستان، اجازه پخش صدا را بده."))};
-  pc.onconnectionstatechange=()=>{if(pc.connectionState==="connected")voiceSay("🎙️ ویس متصل است");if(["failed","disconnected","closed"].includes(pc.connectionState))voiceSay("اتصال صوتی ناپایدار شد؛ دوباره ویس را روشن کن.")};
+  pc.ontrack=e=>{let audio=document.getElementById("voice-audio-"+id);if(!audio){audio=document.createElement("audio");audio.id="voice-audio-"+id;audio.autoplay=true;audio.playsInline=true;audioBin.appendChild(audio)}audio.srcObject=e.streams[0];audio.play().catch(()=>voiceSay("برای شنیدن صدای دوستان، صدای مرورگر را فعال کن."))};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==="connected")voiceSay("🎙️ ویس متصل است");if(["failed","disconnected","closed"].includes(pc.connectionState))voiceSay("اتصال صوتی ناپایدار شد؛ دوباره تلاش کن.")};
   return pc;
  }
  async function callPeer(id){
   if(!voiceEnabled||!voiceStream||id===playerId)return;
-  try{const pc=makePeer(id);if(pc.signalingState!=="stable")return;const offer=await pc.createOffer();await pc.setLocalDescription(offer);send({type:"voiceSignal",to:id,signal:{description:pc.localDescription}})}catch(e){voiceSay("برقراری تماس صوتی انجام نشد.") }
+  try{const pc=makePeer(id);if(pc.signalingState!=="stable")return;const offer=await pc.createOffer();await pc.setLocalDescription(offer);send({type:"voiceSignal",to:id,signal:{description:pc.localDescription}})}catch(e){console.warn("Voice call",e);voiceSay("برقراری تماس صوتی انجام نشد.")}
  }
  async function handleVoiceSignal(m){
   if(!voiceEnabled||!voiceStream)return;
-  try{const pc=makePeer(m.from);if(m.signal.description){if(m.signal.description.type==="offer"&&pc.signalingState!=="stable")await pc.setLocalDescription({type:"rollback"});await pc.setRemoteDescription(m.signal.description);const queued=pendingIce.get(m.from)||[];for(const c of queued)await pc.addIceCandidate(c).catch(()=>{});pendingIce.set(m.from,[]);if(m.signal.description.type==="offer"){if(voiceStream)voiceStream.getTracks().forEach(t=>{if(!pc.getSenders().some(s=>s.track===t))pc.addTrack(t,voiceStream)});const answer=await pc.createAnswer();await pc.setLocalDescription(answer);send({type:"voiceSignal",to:m.from,signal:{description:pc.localDescription}})}}else if(m.signal.candidate){if(pc.remoteDescription)await pc.addIceCandidate(m.signal.candidate);else pendingIce.get(m.from)?.push(m.signal.candidate)}}catch(e){console.warn("Voice signaling",e);voiceSay("مشکل در اتصال صدای دوست؛ دوباره تلاش کن.")}
+  try{const pc=makePeer(m.from);if(m.signal.description){if(m.signal.description.type==="offer"&&pc.signalingState!=="stable")await pc.setLocalDescription({type:"rollback"});await pc.setRemoteDescription(m.signal.description);const queued=pendingIce.get(m.from)||[];for(const c of queued)await pc.addIceCandidate(c).catch(()=>{});pendingIce.set(m.from,[]);if(m.signal.description.type==="offer"){voiceStream.getTracks().forEach(t=>{if(!pc.getSenders().some(s=>s.track===t))pc.addTrack(t,voiceStream)});const answer=await pc.createAnswer();await pc.setLocalDescription(answer);send({type:"voiceSignal",to:m.from,signal:{description:pc.localDescription}})}}else if(m.signal.candidate){if(pc.remoteDescription)await pc.addIceCandidate(m.signal.candidate);else{const q=pendingIce.get(m.from)||[];q.push(m.signal.candidate);pendingIce.set(m.from,q)}}}catch(e){console.warn("Voice signaling",e);voiceSay("مشکل در اتصال صدای دوست؛ دوباره تلاش کن.")}
  }
- function closeVoice(){for(const pc of voicePeers.values())pc.close();voicePeers.clear();audioBin.innerHTML="";if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null}voiceEnabled=false;voiceBtn.setAttribute("aria-pressed","false");voiceBtn.textContent="🎙️ فعال‌سازی ویس"}
- voiceBtn.addEventListener("click",async()=>{
-  if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}
-  if(roomCode!=="WORLD"){voiceSay("در حال اتصال به دنیای مشترک...");if(window.adventurersEnterWorld)window.adventurersEnterWorld(chatName,sel&&sel.id||"Ranger");return}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){voiceSay("مرورگر این دستگاه از میکروفون پشتیبانی نمی‌کند؛ با Chrome و HTTPS امتحان کن.");return}
-  try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});voiceEnabled=true;voiceBtn.setAttribute("aria-pressed","true");voiceBtn.textContent="🔴 خاموش کردن ویس";voiceSay("میکروفون روشن است؛ در حال اتصال به دوستان...");
+ function closeVoice(){voicePendingStart=false;for(const pc of voicePeers.values())pc.close();voicePeers.clear();pendingIce.clear();audioBin.innerHTML="";if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null}voiceEnabled=false;voiceBtn.setAttribute("aria-pressed","false");voiceBtn.textContent="🎙️ ویس جهانی"}
+ async function startVoice(){
+  if(voiceEnabled)return;
+  if(roomCode!=="WORLD"){voicePendingStart=true;voiceSay("در حال ورود به دنیای مشترک...");if(!connect())return;whenReady(()=>{if(roomCode!=="WORLD")send({type:"enterWorld",name:chatName||playerName||"بازیکن",character:sel&&sel.id||"Ranger"})});return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){voiceSay("میکروفون پشتیبانی نمی‌شود؛ با Chrome و HTTPS وارد شو.");return}
+  try{
+   voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+   voiceEnabled=true;voiceBtn.setAttribute("aria-pressed","true");voiceBtn.textContent="🔴 خاموش کردن ویس";voiceSay("میکروفون روشن است؛ در حال اتصال به بازیکنان...");
    for(const id of remotes.keys())await callPeer(id);
-  }catch(e){closeVoice();voiceSay(e.name==="NotAllowedError"?"اجازه میکروفون داده نشد؛ دسترسی سایت را در مرورگر فعال کن.":"میکروفون در دسترس نیست.")}
- });
+  }catch(e){closeVoice();voiceSay(e.name==="NotAllowedError"?"اجازه میکروفون داده نشده؛ دسترسی میکروفون سایت را فعال کن.":"میکروفون در دسترس نیست.")}
+ }
+ voiceBtn.addEventListener("click",()=>{if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}voicePendingStart=true;startVoice()});
  function handle(m){
   if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
   if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");if(m.type==="chatError")$("global-chat-status").textContent=m.message||"ارسال پیام ناموفق بود";return}
@@ -94,7 +97,7 @@
   if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="پیام برای همه بازیکنان آنلاین ارسال شد";return}
   if(m.type==="worldJoined"||m.type==="roomCreated"||m.type==="joinedRoom"){
    roomCode=m.type==="worldJoined"?"WORLD":m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
-   clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId){addRemote(p);if(voiceEnabled&&playerId<p.id)callPeer(p.id)}});renderPlayers(m.players||[]);return;
+   clearRemotes();const remotePlayers=(m.players||[]).filter(p=>p.id!==playerId);const loads=remotePlayers.map(p=>{if(voiceEnabled&&playerId<p.id)callPeer(p.id);return addRemote(p)});renderPlayers(m.players||[]);if(voicePendingStart){voicePendingStart=false;Promise.all(loads).then(()=>startVoice())}return;
   }
   if(m.type==="playerJoined"){addRemote(m.player);if(voiceEnabled&&m.player&&playerId<m.player.id)callPeer(m.player.id);renderPlayers(m.players||[]);return}
   if(m.type==="playerLeft"){const r=remotes.get(m.id);if(r)G.remove(r.root);remotes.delete(m.id);const pc=voicePeers.get(m.id);if(pc)pc.close();voicePeers.delete(m.id);const au=$("voice-audio-"+m.id);if(au)au.remove();renderPlayers(m.players||[]);return}
@@ -109,14 +112,12 @@
  $("mp-copy").addEventListener("click",async()=>{if(roomCode!=="WORLD"){say("اتصال به دنیای مشترک برقرار می‌شود.");return}try{await navigator.clipboard.writeText(roomCode);say("کد دعوت کپی شد: "+roomCode)}catch{say("کد دعوت: "+roomCode+" (دستی کپی کن)")}});
  $("mp-mission").addEventListener("click",()=>{if(roomCode!=="WORLD"){say("هنوز وارد دنیای مشترک نشدی.");return}send({type:"mission",title:"ماجراجویی گروهی در جنگل اسرارآمیز"})});
  $("global-chat-toggle").addEventListener("click",()=>{
-  const box=$("global-chat"),opening=box.hidden;
-  box.hidden=!opening;
+  const box=$("global-chat"),opening=box.hidden;box.hidden=!opening;
   if(opening){
    chatName=(nameInput.value||playerName||"بازیکن").trim();
    $("global-chat-status").textContent="در حال اتصال به چت جهانی...";
-   connect();
-   if(socket&&socket.readyState===WebSocket.OPEN)$("global-chat-status").textContent="متصل به چت جهانی";
-   setTimeout(()=>{if(!box.hidden)$("global-chat-input").focus()},80);
+   if(connect())whenReady(()=>{if(roomCode!=="WORLD")send({type:"enterWorld",name:chatName,character:sel&&sel.id||"Ranger"});$("global-chat-status").textContent="به چت جهانی وصل شدی؛ پیام بنویس."});
+   setTimeout(()=>{if(!box.hidden)$("global-chat-input").focus()},100);
   }
  });
  $("global-chat-close").addEventListener("click",()=>$("global-chat").hidden=true);
