@@ -274,11 +274,11 @@ input:focus{outline:none;border-color:var(--acc)}
 <script>
 window.addEventListener('error',function(e){
  const v=document.getElementById('build-version');
- if(v&&e&&e.message){v.textContent='NEXORA · VERSION 27 · LOAD ERROR';v.title=e.message;}
+ if(v&&e&&e.message){v.textContent='NEXORA · VERSION 28 · LOAD ERROR';v.title=e.message;}
 });
 window.addEventListener('unhandledrejection',function(e){
  const v=document.getElementById('build-version');
- if(v){v.textContent='NEXORA · VERSION 27 · STARTUP ERROR';v.title=String(e.reason||'Unknown error');}
+ if(v){v.textContent='NEXORA · VERSION 28 · STARTUP ERROR';v.title=String(e.reason||'Unknown error');}
 });
 </script>
 <script>
@@ -320,7 +320,7 @@ const G=new THREE.Scene();light(G);
 /* NEXORA: full replacement open world */
 G.background=new THREE.Color(0x9bb7c8);G.fog=new THREE.Fog(0x9bb7c8,330,820);
 const mat=color=>new THREE.MeshLambertMaterial({color});
-function block(w,h,d,color,x,y,z,parent=G){
+function createBlock(w,h,d,color,x,y,z,parent=G){
  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
  mesh.position.set(x,y,z);
  mesh.castShadow=true;
@@ -363,8 +363,8 @@ for(let i=0;i<=240;i++){const t=i/240,p=riverCurve.getPoint(t),tan=riverCurve.ge
 riverGeo.setAttribute("position",new THREE.Float32BufferAttribute(rv,3));riverGeo.setIndex(ri);riverGeo.computeVertexNormals();const river=new THREE.Mesh(riverGeo,new THREE.MeshPhongMaterial({color:0x328fb0,transparent:true,opacity:.91,shininess:85,side:THREE.DoubleSide}));G.add(river);
 const bridgeZ=18,bridgeX=Math.sin(bridgeZ*.006)*42+bridgeZ*.10;
 const bridge=new THREE.Group();G.add(bridge);
-for(let i=0;i<15;i++)block(2.4,.32,4.2,i%2?0x9a7046:0xb78a52,bridgeX-14+i*2, heightAt(bridgeX,bridgeZ)+.65,bridgeZ,bridge);
-for(const side of [-2.25,2.25]){block(31,.48,.24,0x65462d,bridgeX,heightAt(bridgeX,bridgeZ)+1.05,bridgeZ+side,bridge);for(let i=0;i<8;i++)block(.22,1.05,.22,0x65462d,bridgeX-14+i*4,heightAt(bridgeX,bridgeZ)+1.55,bridgeZ+side,bridge)}
+for(let i=0;i<15;i++)createBlock(2.4,.32,4.2,i%2?0x9a7046:0xb78a52,bridgeX-14+i*2, heightAt(bridgeX,bridgeZ)+.65,bridgeZ,bridge);
+for(const side of [-2.25,2.25]){createBlock(31,.48,.24,0x65462d,bridgeX,heightAt(bridgeX,bridgeZ)+1.05,bridgeZ+side,bridge);for(let i=0;i<8;i++)createBlock(.22,1.05,.22,0x65462d,bridgeX-14+i*4,heightAt(bridgeX,bridgeZ)+1.55,bridgeZ+side,bridge)}
 // Crystal lake and rocky shoreline in the eastern lowlands.
 const lakeX=285,lakeZ=-180,lakeY=heightAt(lakeX,lakeZ)+.05;
 const lake=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshPhongMaterial({color:0x287f9e,transparent:true,opacity:.9,shininess:100}));lake.rotation.x=-Math.PI/2;lake.position.set(lakeX,lakeY,lakeZ);lake.scale.set(54,73,1);G.add(lake);
@@ -372,9 +372,9 @@ const shore=new THREE.Mesh(new THREE.RingGeometry(52,59,64),new THREE.MeshLamber
 for(let i=0;i<22;i++){const a=i/22*Math.PI*2,x=lakeX+Math.cos(a)*59,z=lakeZ+Math.sin(a)*78;const r=new THREE.Mesh(new THREE.DodecahedronGeometry(2+seeded(i)*2,1),mat(0x7b8881));r.position.set(x,heightAt(x,z)+1,z);G.add(r)}
 // Main settlement and a proper trading square near the spawn.
 function house(x,z,w,d,color,roofColor){
- const g=new THREE.Group();G.add(g);const y=heightAt(x,z);block(w,4,d,color,x,y+2,z,g);
+ const g=new THREE.Group();G.add(g);const y=heightAt(x,z);createBlock(w,4,d,color,x,y+2,z,g);
  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.78,4,4),mat(roofColor));roof.position.set(x,y+6,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
- block(1.3,2,.2,0x493021,x,y+1,z-d/2-.12,g);block(2,.8,.18,0x8c6339,x,y+3,z-d/2-.15,g);
+ createBlock(1.3,2,.2,0x493021,x,y+1,z-d/2-.12,g);createBlock(2,.8,.18,0x8c6339,x,y+3,z-d/2-.15,g);
  obstacles.push({x,z,r:Math.max(w,d)*.62});return g
 }
 house(-35,-20,12,10,0x9b805b,0x683f35);
@@ -383,14 +383,14 @@ house(-12,-37,8,9,0xa18b69,0x70483b);
 house(-62,-45,10,9,0x8c7658,0x5c4740);
 house(-6,-4,8,8,0xb0a17e,0x685346);
 const market= new THREE.Group();G.add(market);
-for(let i=0;i<3;i++){const x=-37+i*13;block(8, .35,5,0x71472c,x,heightAt(x,-2)+2,-2,market);for(const dx of [-3.5,3.5])block(.25,4,.25,0x6a492d,x+dx,heightAt(x,-2)+2,-2,market);const aw=new THREE.Mesh(new THREE.BoxGeometry(8,.3,5),mat([0xa34437,0x365c75,0x8d743b][i]));aw.position.set(x,heightAt(x,-2)+4.2,-2);market.add(aw)}
+for(let i=0;i<3;i++){const x=-37+i*13;createBlock(8, .35,5,0x71472c,x,heightAt(x,-2)+2,-2,market);for(const dx of [-3.5,3.5])createBlock(.25,4,.25,0x6a492d,x+dx,heightAt(x,-2)+2,-2,market);const aw=new THREE.Mesh(new THREE.BoxGeometry(8,.3,5),mat([0xa34437,0x365c75,0x8d743b][i]));aw.position.set(x,heightAt(x,-2)+4.2,-2);market.add(aw)}
 // Stone keep, curtain wall, four towers and a gatehouse in the western highlands.
 const castle=new THREE.Group();G.add(castle);const cx=-270,cz=-250,cy=heightAt(cx,cz);
-block(50,5,42,0x827d70,cx,cy+2.5,cz,castle);
+createBlock(50,5,42,0x827d70,cx,cy+2.5,cz,castle);
 for(const [dx,dz] of [[-26,-22],[26,-22],[-26,22],[26,22]]){const tower=new THREE.Mesh(new THREE.CylinderGeometry(4.5,5.2,22,10),mat(0x9a9485));tower.position.set(cx+dx,cy+14,cz+dz);tower.castShadow=true;castle.add(tower);const cap=new THREE.Mesh(new THREE.ConeGeometry(6.5,8,8),mat(0x593b3a));cap.position.set(cx+dx,cy+29,cz+dz);castle.add(cap)}
-block(14,11,5,0x6d6a60,cx,cy+8,cz-23,castle);block(5,8,.4,0x392c25,cx,cy+4,cz-25.7,castle);obstacles.push({x:cx,z:cz,r:38});
+createBlock(14,11,5,0x6d6a60,cx,cy+8,cz-23,castle);createBlock(5,8,.4,0x392c25,cx,cy+4,cz-25.7,castle);obstacles.push({x:cx,z:cz,r:38});
 // Ancient ruins, a cave mouth and a beacon shrine in far reaches.
-const ruinX=-430,ruinZ=300,ruinY=heightAt(ruinX,ruinZ);block(26,.8,20,0x777a72,ruinX,ruinY+.4,ruinZ);
+const ruinX=-430,ruinZ=300,ruinY=heightAt(ruinX,ruinZ);createBlock(26,.8,20,0x777a72,ruinX,ruinY+.4,ruinZ);
 for(const [x,z] of [[-441,291],[-419,291],[-441,309],[-419,309]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,8,8),mat(0xb4ad98));p.position.set(x,ruinY+4.4,z);G.add(p)}
 const caveX=420,caveZ=360,caveY=heightAt(caveX,caveZ);const cave=new THREE.Mesh(new THREE.TorusGeometry(8,2.2,8,16,Math.PI),mat(0x5d625f));cave.position.set(caveX,caveY+6,caveZ);cave.rotation.z=Math.PI;G.add(cave);const dark=new THREE.Mesh(new THREE.CircleGeometry(6,16),new THREE.MeshBasicMaterial({color:0x11151a}));dark.position.set(caveX,caveY+5,caveZ+.2);G.add(dark);obstacles.push({x:caveX,z:caveZ,r:10});
 const shrineX=210,shrineZ=390,shrineY=heightAt(shrineX,shrineZ);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,x=shrineX+Math.cos(a)*9,z=shrineZ+Math.sin(a)*9;const p=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,7,8),mat(0xaaa18c));p.position.set(x,shrineY+3.5,z);G.add(p)}const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(3,1),new THREE.MeshStandardMaterial({color:0x59d5e0,emissive:0x174d58,metalness:.5,roughness:.22}));crystal.position.set(shrineX,shrineY+5,shrineZ);G.add(crystal);obstacles.push({x:shrineX,z:shrineZ,r:13});
