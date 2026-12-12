@@ -210,7 +210,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
   <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
   <button class="btn" id="go1">ادامه</button>
-  <div id="build-version" dir="ltr">NEXORA · VERSION 23</div>
+  <div id="build-version" dir="ltr">NEXORA · VERSION 23</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
 </section>
 <section class="s" id="s2">
   <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
@@ -279,6 +279,18 @@ window.addEventListener('error',function(e){
 window.addEventListener('unhandledrejection',function(e){
  const v=document.getElementById('build-version');
  if(v){v.textContent='NEXORA · VERSION 23 · STARTUP ERROR';v.title=String(e.reason||'Unknown error');}
+});
+</script>
+<script>
+window.addEventListener('error',function(e){
+ var box=document.getElementById('startup-error');
+ if(box){box.hidden=false;box.textContent='STARTUP ERROR: '+((e&&e.message)||'Unknown error');}
+ console.error('NEXORA startup error',e);
+});
+window.addEventListener('unhandledrejection',function(e){
+ var box=document.getElementById('startup-error');
+ if(box){box.hidden=false;box.textContent='STARTUP ERROR: '+String(e.reason&&e.reason.message||e.reason||'Promise error');}
+ console.error('NEXORA startup rejection',e.reason);
 });
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js'"></script>
