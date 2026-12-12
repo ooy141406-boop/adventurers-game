@@ -292,7 +292,6 @@ const groundGeo=new THREE.PlaneGeometry(1280,1280,128,128),gp=groundGeo.attribut
 for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=-gp.getY(i),y=heightAt(x,z);gp.setZ(i,y);const d=Math.hypot(x,z),forest=(Math.sin(x*.018)*Math.cos(z*.021)+1)*.5;const hue=d>500?.27:d<100?.26:forest>.57?.29:.255;const c=new THREE.Color().setHSL(hue,.34,.29+forest*.055);colors.push(c.r,c.g,c.b)}
 gp.needsUpdate=true;groundGeo.computeVertexNormals();groundGeo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
 const ground=new THREE.Mesh(groundGeo,new THREE.MeshLambertMaterial({vertexColors:true}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;G.add(ground);
-function block(w,h,d,color,x,y,z,group=G){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
 const treeTrunkGeo=new THREE.CylinderGeometry(.22,.36,2.7,7),treeCrownGeo=new THREE.ConeGeometry(1.8,6.2,7);
 const treeTrunks=new THREE.InstancedMesh(treeTrunkGeo,mat(0x60432d),520),treeCrowns=new THREE.InstancedMesh(treeCrownGeo,new THREE.MeshLambertMaterial(),520);
 treeTrunks.castShadow=true;treeCrowns.castShadow=true;const treeDummy=new THREE.Object3D(),treeColors=[0x244d35,0x2d603d,0x386f45,0x47794a];let treeCount=0;
