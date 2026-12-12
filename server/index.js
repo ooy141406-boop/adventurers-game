@@ -17,14 +17,20 @@ async function dbRequest(path, options={}) {
   const text = await response.text();
   return text ? JSON.parse(text) : null;
 }
-async function loadProfile(ws, playerKey, name, character) {
+async function loadProfile(ws, playerKey, name, character, initialProfile) {
   try {
     let rows = await dbRequest("game_players?player_key=eq." + encodeURIComponent(playerKey) + "&select=player_key,display_name,character_id,level,gold,gems,inventory&limit=1");
     let profile = rows && rows[0];
     if (!profile) {
       const created = await dbRequest("game_players?on_conflict=player_key&select=player_key,display_name,character_id,level,gold,gems,inventory", {
         method:"POST", headers:{Prefer:"resolution=merge-duplicates,return=representation"},
-        body:JSON.stringify({player_key:playerKey,display_name:name,character_id:character,level:1,gold:500,gems:20,inventory:{owned:{},equipped:""}})
+        body:JSON.stringify({
+          player_key:playerKey,display_name:name,character_id:character,
+          level:Math.max(1,Math.min(999,Number(initialProfile&&initialProfile.level)||1)),
+          gold:Math.max(0,Math.min(1000000000,Number(initialProfile&&initialProfile.gold)||500)),
+          gems:Math.max(0,Math.min(100000000,Number(initialProfile&&initialProfile.gems)||20)),
+          inventory:initialProfile&&initialProfile.inventory&&typeof initialProfile.inventory==="object"?initialProfile.inventory:{owned:{},equipped:""}
+        })
       });
       profile = created && created[0];
     }
@@ -127,7 +133,7 @@ wss.on("connection", ws => {
       room.players.set(p.id,p);
       send(ws,{type:"worldJoined",code:"WORLD",selfId:ws.playerId,players:roomSnapshot(room)});
       broadcast(room,{type:"playerJoined",player:{id:p.id,name:p.name,character:p.character},players:roomSnapshot(room)},ws);
-      loadProfile(ws,playerKey,p.name,p.character);
+      loadProfile(ws,playerKey,p.name,p.character,msg.initialProfile);
       return;
     }
     if (msg.type==="saveProfile") { saveProfile(ws,msg.profile); return; }
