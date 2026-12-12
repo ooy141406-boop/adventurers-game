@@ -1,6 +1,6 @@
 (() => {
  const $=id=>document.getElementById(id),panel=$("mp-panel"),status=$("mp-status"),playersEl=$("mp-players"),eventsEl=$("mp-events");
- let socket=null,roomCode="",playerId="",lastSend=0,chatName="بازیکن",voiceStream=null,voiceEnabled=false;const voicePeers=new Map();
+ let socket=null,roomCode="",playerId="",lastSend=0,chatName="بازیکن",voiceStream=null,voiceEnabled=false;const voicePeers=new Map(),pendingIce=new Map();
  const remotes=new Map(),chatBox=$("global-chat-messages");
  const say=t=>{status.textContent=t};
  const addEvent=t=>{const p=document.createElement("div");p.textContent=t;eventsEl.prepend(p);while(eventsEl.children.length>5)eventsEl.lastChild.remove()};
@@ -24,7 +24,8 @@
   return true;
  }
  window.adventurersConnect=connect;
- window.adventurersUpdateState=(pos,rotation)=>{if(!roomCode||!socket||socket.readyState!==WebSocket.OPEN)return;const now=performance.now();if(now-lastSend<65)return;lastSend=now;send({type:"state",x:pos.x,y:pos.y,z:pos.z,rotation})};
+ window.adventurersEnterWorld=(name,character)=>{chatName=name||playerName||"بازیکن";whenReady(()=>send({type:"enterWorld",name:chatName,character:character||"Ranger"}))};
+ window.adventurersUpdateState=(pos,rotation)=>{if(roomCode!=="WORLD"||!socket||socket.readyState!==WebSocket.OPEN)return;const now=performance.now();if(now-lastSend<65)return;lastSend=now;send({type:"state",x:pos.x,y:pos.y,z:pos.z,rotation})};
  const send=o=>{if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(o));else say("اول به سرور وصل شو.")};
  function characterById(id){return(CH||[]).find(c=>c.id===id)||CH[0]}
  async function addRemote(p){
@@ -43,7 +44,7 @@
  function voiceSay(t){voiceStatus.textContent=t}
  function makePeer(id){
   if(voicePeers.has(id))return voicePeers.get(id);
-  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});pendingIce.set(id,[]);
   voicePeers.set(id,pc);
   if(voiceStream)voiceStream.getTracks().forEach(track=>pc.addTrack(track,voiceStream));
   pc.onicecandidate=e=>{if(e.candidate)send({type:"voiceSignal",to:id,signal:{candidate:e.candidate}})};
@@ -57,15 +58,15 @@
  }
  async function handleVoiceSignal(m){
   if(!voiceEnabled||!voiceStream)return;
-  try{const pc=makePeer(m.from);if(m.signal.description){await pc.setRemoteDescription(m.signal.description);if(m.signal.description.type==="offer"){const answer=await pc.createAnswer();await pc.setLocalDescription(answer);send({type:"voiceSignal",to:m.from,signal:{description:pc.localDescription}})}}else if(m.signal.candidate){await pc.addIceCandidate(m.signal.candidate)}}catch(e){console.warn("Voice signaling",e);voiceSay("مشکل در اتصال صدای دوست؛ دوباره تلاش کن.")}
+  try{const pc=makePeer(m.from);if(m.signal.description){await pc.setRemoteDescription(m.signal.description);const queued=pendingIce.get(m.from)||[];for(const c of queued)await pc.addIceCandidate(c).catch(()=>{});pendingIce.set(m.from,[]);if(m.signal.description.type==="offer"){if(voiceStream)voiceStream.getTracks().forEach(t=>{if(!pc.getSenders().some(s=>s.track===t))pc.addTrack(t,voiceStream)});const answer=await pc.createAnswer();await pc.setLocalDescription(answer);send({type:"voiceSignal",to:m.from,signal:{description:pc.localDescription}})}}else if(m.signal.candidate){if(pc.remoteDescription)await pc.addIceCandidate(m.signal.candidate);else pendingIce.get(m.from)?.push(m.signal.candidate)}}catch(e){console.warn("Voice signaling",e);voiceSay("مشکل در اتصال صدای دوست؛ دوباره تلاش کن.")}
  }
  function closeVoice(){for(const pc of voicePeers.values())pc.close();voicePeers.clear();audioBin.innerHTML="";if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null}voiceEnabled=false;voiceBtn.setAttribute("aria-pressed","false");voiceBtn.textContent="🎙️ فعال‌سازی ویس"}
  voiceBtn.addEventListener("click",async()=>{
   if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}
-  if(!roomCode){voiceSay("اول از بخش بازی گروهی اتاق بساز یا وارد اتاق دوستت شو.");return}
+  if(roomCode!=="WORLD"){voiceSay("در حال اتصال به دنیای مشترک...");if(window.adventurersEnterWorld)window.adventurersEnterWorld(chatName,sel&&sel.id||"Ranger");return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){voiceSay("مرورگر این دستگاه از میکروفون پشتیبانی نمی‌کند؛ با Chrome و HTTPS امتحان کن.");return}
   try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});voiceEnabled=true;voiceBtn.setAttribute("aria-pressed","true");voiceBtn.textContent="🔴 خاموش کردن ویس";voiceSay("میکروفون روشن است؛ در حال اتصال به دوستان...");
-   for(const id of remotes.keys())await callPeer(id);
+   for(const id of remotes.keys())if(playerId<id)await callPeer(id);
   }catch(e){closeVoice();voiceSay(e.name==="NotAllowedError"?"اجازه میکروفون داده نشد؛ دسترسی سایت را در مرورگر فعال کن.":"میکروفون در دسترس نیست.")}
  });
  function handle(m){
@@ -74,9 +75,9 @@
   if(m.type==="onlineCount"){$("online-count").textContent="● آنلاین: "+m.count.toLocaleString("fa-IR");return}
   if(m.type==="chatHistory"){(m.messages||[]).forEach(line=>chatLine(line.name||"بازیکن",line.text||""));return}
   if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="پیام برای همه بازیکنان آنلاین ارسال شد";return}
-  if(m.type==="roomCreated"||m.type==="joinedRoom"){
+  if(m.type==="worldJoined"||m.type==="roomCreated"||m.type==="joinedRoom"){
    roomCode=m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
-   clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId){addRemote(p);if(voiceEnabled&&playerId>p.id)callPeer(p.id)}});renderPlayers(m.players||[]);return;
+   clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId){addRemote(p);if(voiceEnabled&&playerId<p.id)callPeer(p.id)}});renderPlayers(m.players||[]);return;
   }
   if(m.type==="playerJoined"){addRemote(m.player);if(voiceEnabled&&m.player&&playerId<m.player.id)callPeer(m.player.id);renderPlayers(m.players||[]);return}
   if(m.type==="playerLeft"){const r=remotes.get(m.id);if(r)G.remove(r.root);remotes.delete(m.id);const pc=voicePeers.get(m.id);if(pc)pc.close();voicePeers.delete(m.id);const au=$("voice-audio-"+m.id);if(au)au.remove();renderPlayers(m.players||[]);return}
@@ -84,12 +85,12 @@
   if(m.type==="mission"){addEvent("⚔ "+m.by+" رویداد گروهی را شروع کرد: "+m.title);return}
   if(m.type==="leftRoom"){roomCode="";clearRemotes();closeVoice();say("از اتاق خارج شدی.");return}
  }
- function renderPlayers(list){playersEl.textContent="بازیکنان اتاق: "+list.map(p=>p.name).join("، ")}
+ function renderPlayers(list){playersEl.textContent="بازیکنان آنلاین جهان: "+list.length}
  function whenReady(fn){const poll=()=>{if(socket&&socket.readyState===WebSocket.OPEN)fn();else if(socket&&socket.readyState===WebSocket.CONNECTING)setTimeout(poll,150);else connect()&&setTimeout(poll,150)};poll()}
  $("mp-create").addEventListener("click",()=>{if(!connect())return;chatName=nameInput.value.trim()||playerName;whenReady(()=>send({type:"createRoom",name:chatName,character:sel&&sel.id||"Ranger"}))});
  $("mp-join").addEventListener("click",()=>{if(!connect())return;const code=$("mp-code").value.trim().toUpperCase();if(code.length!==6){say("کد دعوت باید ۶ حرف یا عدد باشد.");return}chatName=nameInput.value.trim()||playerName;whenReady(()=>send({type:"joinRoom",code,name:chatName,character:sel&&sel.id||"Ranger"}))});
- $("mp-copy").addEventListener("click",async()=>{if(!roomCode){say("اول یک اتاق بساز.");return}try{await navigator.clipboard.writeText(roomCode);say("کد دعوت کپی شد: "+roomCode)}catch{say("کد دعوت: "+roomCode+" (دستی کپی کن)")}});
- $("mp-mission").addEventListener("click",()=>{if(!roomCode){say("اول وارد یک اتاق شو.");return}send({type:"mission",title:"ماجراجویی گروهی در جنگل اسرارآمیز"})});
+ $("mp-copy").addEventListener("click",async()=>{if(roomCode!=="WORLD"){say("اتصال به دنیای مشترک برقرار می‌شود.");return}try{await navigator.clipboard.writeText(roomCode);say("کد دعوت کپی شد: "+roomCode)}catch{say("کد دعوت: "+roomCode+" (دستی کپی کن)")}});
+ $("mp-mission").addEventListener("click",()=>{if(roomCode!=="WORLD"){say("هنوز وارد دنیای مشترک نشدی.");return}send({type:"mission",title:"ماجراجویی گروهی در جنگل اسرارآمیز"})});
  $("global-chat-toggle").addEventListener("click",()=>{
   const box=$("global-chat"),opening=box.hidden;
   box.hidden=!opening;
