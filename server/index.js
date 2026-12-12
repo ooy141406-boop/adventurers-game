@@ -55,6 +55,12 @@ wss.on("connection", ws => {
       send(ws,{type:"joinedRoom",code,selfId:ws.playerId,players:roomSnapshot(room)});
       broadcast(room,{type:"playerJoined",player:{id:p.id,name:p.name,character:p.character},players:roomSnapshot(room)},ws); return;
     }
+    if(msg.type==="voiceSignal"){
+      const room=ws.roomCode&&rooms.get(ws.roomCode);if(!room)return;
+      const target=room.players.get(String(msg.to||""));if(!target||target.ws===ws)return;
+      const signal=msg.signal;if(!signal||(!signal.description&&!signal.candidate))return;
+      send(target.ws,{type:"voiceSignal",from:ws.playerId,signal});return;
+    }
     const room=ws.roomCode&&rooms.get(ws.roomCode); if(!room) return;
     const player=room.players.get(ws.playerId); if(!player) return;
     if(msg.type==="state") {
