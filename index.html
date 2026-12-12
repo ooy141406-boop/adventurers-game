@@ -254,9 +254,9 @@ const show=id=>{document.querySelectorAll('.s').forEach(s=>s.classList.toggle('o
 
 // three.js
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
-R.outputEncoding=THREE.sRGBEncoding;
+R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const cam=new THREE.PerspectiveCamera(40,1,.1,200);
-function light(s){s.add(new THREE.HemisphereLight(0xffffff,0x667788,1.1));const d=new THREE.DirectionalLight(0xffffff,.9);d.position.set(3,6,4);s.add(d)}
+function light(s){s.add(new THREE.HemisphereLight(0xffffff,0x667788,1.1));const d=new THREE.DirectionalLight(0xffffff,.9);d.position.set(-18,32,14);d.castShadow=true;d.shadow.mapSize.set(1024,1024);d.shadow.camera.left=-90;d.shadow.camera.right=90;d.shadow.camera.top=90;d.shadow.camera.bottom=-90;s.add(d)}
 const P=new THREE.Scene();light(P);
 const G=new THREE.Scene();light(G);
 G.background=new THREE.Color(0x9fd3f0);G.fog=new THREE.Fog(0x9fd3f0,45,125);
@@ -266,7 +266,7 @@ for(let i=0;i<groundPos.count;i++){const x=groundPos.getX(i),z=groundPos.getY(i)
  const c=new THREE.Color().setHSL(.255+n,.38,.34+n*.55);grass.push(c.r,c.g,c.b)}
 groundGeo.setAttribute('color',new THREE.Float32BufferAttribute(grass,3));
 const gnd=new THREE.Mesh(groundGeo,new THREE.MeshLambertMaterial({vertexColors:true}));
-gnd.rotation.x=-Math.PI/2;G.add(gnd);
+gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;G.add(gnd);
 const obstacles=[];
 for(let i=0;i<38;i++){
  const a=i*2.399,r=7+(i*7)%22,x=Math.cos(a)*r,z=Math.sin(a)*r;
@@ -464,7 +464,7 @@ async function actorOf(c){
  if(cache[c.id])return cache[c.id];
  const [g,cl]=await Promise.all([load(U(c.file)),getClips()]);
  const m=g.scene,b=new THREE.Box3().setFromObject(m),s=2/(b.max.y-b.min.y);
- m.scale.setScalar(s);m.position.y=-b.min.y*s;
+ m.scale.setScalar(s);m.position.y=-b.min.y*s;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  const root=new THREE.Group();root.add(m);
  if(c.id==="Ranger"){
   const bow=new THREE.Group(),arc=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,8,28,Math.PI),new THREE.MeshLambertMaterial({color:0x9a6030}));
