@@ -73,9 +73,9 @@
   if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="چت جهانی فعال است";return}
   if(m.type==="roomCreated"||m.type==="joinedRoom"){
    roomCode=m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
-   clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId){addRemote(p);if(voiceEnabled)callPeer(p.id)}});renderPlayers(m.players||[]);return;
+   clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId){addRemote(p);if(voiceEnabled&&playerId>p.id)callPeer(p.id)}});renderPlayers(m.players||[]);return;
   }
-  if(m.type==="playerJoined"){addRemote(m.player);if(voiceEnabled&&m.player)callPeer(m.player.id);renderPlayers(m.players||[]);return}
+  if(m.type==="playerJoined"){addRemote(m.player);if(voiceEnabled&&m.player&&playerId<m.player.id)callPeer(m.player.id);renderPlayers(m.players||[]);return}
   if(m.type==="playerLeft"){const r=remotes.get(m.id);if(r)G.remove(r.root);remotes.delete(m.id);const pc=voicePeers.get(m.id);if(pc)pc.close();voicePeers.delete(m.id);const au=$("voice-audio-"+m.id);if(au)au.remove();renderPlayers(m.players||[]);return}
   if(m.type==="state"){updatePlayer(m.player);return}
   if(m.type==="mission"){addEvent("⚔ "+m.by+" رویداد گروهی را شروع کرد: "+m.title);return}
