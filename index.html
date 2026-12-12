@@ -464,7 +464,7 @@ gv.onpointerdown=e=>{if(lid!==null)return;lid=e.pointerId;lx=e.clientX;ly=e.clie
 gv.onpointermove=e=>{if(e.pointerId!==lid)return;yaw-=(e.clientX-lx)*.006*sens;pit=Math.max(.2,Math.min(1.25,pit+(e.clientY-ly)*.004*sens));lx=e.clientX;ly=e.clientY};
 gv.onpointerup=gv.onpointercancel=e=>{if(e.pointerId===lid)lid=null};
 const J=$('joy'),K=$('knob');let jid=null,vy=0;
-const doJump=()=>{if(actor&&actor.root.position.y<=0){vy=6.5}};
+const doJump=()=>{if(actor&&vy===0){vy=6.5}};
 const tap=(id,f)=>$(id).onpointerdown=e=>{e.preventDefault();f()};
 let muted=false,sens=1;
 tap('jump',doJump);
@@ -541,8 +541,9 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   const nx=Math.max(-608,Math.min(608,o.position.x+x*sp*dt)),nz=Math.max(-608,Math.min(608,o.position.z+z*sp*dt));
   if(!blockedAt(nx,nz)){o.position.x=nx;o.position.z=nz}else if(!blockedAt(nx,o.position.z)){o.position.x=nx}else if(!blockedAt(o.position.x,nz)){o.position.z=nz}
   let d=Math.atan2(x,z)-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*12);
-  if(o.position.y<=0)actor.play(sp>5?'Running_A':'Walking_B')}else if(o.position.y<=0)actor.play('Idle_A');
- if(vy!==0||o.position.y>0){vy-=18*dt;o.position.y+=vy*dt;actor.play('Jump_Idle');if(o.position.y<=0){o.position.y=0;vy=0;actor.cur=null}}
+  if(vy===0)actor.play(sp>5?'Running_A':'Walking_B')}else if(vy===0)actor.play('Idle_A');
+ const groundY=heightAt(o.position.x,o.position.z);
+ if(vy!==0){vy-=18*dt;o.position.y+=vy*dt;actor.play('Jump_Idle');if(o.position.y<=groundY){o.position.y=groundY;vy=0;actor.cur=null}}else{o.position.y=groundY}
  actor.mx.update(dt);
  itemCd=Math.max(0,itemCd-dt);for(let i=FX.length-1;i>=0;i--){const x=FX[i];x.t+=dt;x.upd(x,dt);if(x.t>=x.life){G.remove(x.obj);FX.splice(i,1)}}
  if(window.adventurersTickRemotes)window.adventurersTickRemotes(dt);if(window.adventurersUpdateState)window.adventurersUpdateState(o.position,o.rotation.y);
