@@ -101,7 +101,7 @@
  voiceBtn.addEventListener("click",()=>{if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}voicePendingStart=true;startVoice()});window.adventurersToggleVoice=()=>voiceBtn.click();
  function handle(m){
   if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
-  if(m.type==="profileLoaded"){if(window.adventurersApplyProfile)window.adventurersApplyProfile(m.profile||{});say("اطلاعات بازیکن از دیتابیس بازیابی شد.");return}
+  if(m.type==="profileLoaded"){if(window.adventurersApplyProfile)window.adventurersApplyProfile(m.profile||{});if(window.adventurersSaveProfile)window.adventurersSaveProfile();say("اطلاعات بازیکن از دیتابیس بازیابی شد.");return}
   if(m.type==="profileSaved"){say("اطلاعات بازیکن ذخیره شد.");return}
   if(m.type==="profileError"){say(m.message||"ذخیره اطلاعات با مشکل روبه‌رو شد.");return}
   if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");if(m.type==="chatError")$("global-chat-status").textContent=m.message||"ارسال پیام ناموفق بود";return}
