@@ -1,6 +1,6 @@
 (() => {
  const $=id=>document.getElementById(id),panel=$("mp-panel"),status=$("mp-status"),playersEl=$("mp-players"),eventsEl=$("mp-events");
- let socket=null,roomCode="",playerId="",lastSend=0,chatName="بازیکن";
+ let socket=null,roomCode="",playerId="",lastSend=0,chatName="بازیکن",voiceStream=null,voiceEnabled=false;const voicePeers=new Map();
  const remotes=new Map(),chatBox=$("global-chat-messages");
  const say=t=>{status.textContent=t};
  const addEvent=t=>{const p=document.createElement("div");p.textContent=t;eventsEl.prepend(p);while(eventsEl.children.length>5)eventsEl.lastChild.remove()};
@@ -36,19 +36,50 @@
  }
  function updatePlayer(p){if(!p||p.id===playerId)return;const r=remotes.get(p.id);if(!r){addRemote(p);return}r.target={x:p.x||0,y:p.y||0,z:p.z||0,rotation:p.rotation||0}}
  function clearRemotes(){for(const r of remotes.values())G.remove(r.root);remotes.clear()}
+ 
+ const voiceBtn=$("voice-toggle"),voiceStatus=$("voice-status"),audioBin=$("voice-audio-bin");
+ function voiceSay(t){voiceStatus.textContent=t}
+ function makePeer(id){
+  if(voicePeers.has(id))return voicePeers.get(id);
+  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+  voicePeers.set(id,pc);
+  if(voiceStream)voiceStream.getTracks().forEach(track=>pc.addTrack(track,voiceStream));
+  pc.onicecandidate=e=>{if(e.candidate)send({type:"voiceSignal",to:id,signal:{candidate:e.candidate}})};
+  pc.ontrack=e=>{let audio=document.getElementById("voice-audio-"+id);if(!audio){audio=document.createElement("audio");audio.id="voice-audio-"+id;audio.autoplay=true;audio.playsInline=true;audioBin.appendChild(audio)}audio.srcObject=e.streams[0];audio.play().catch(()=>voiceSay("برای شنیدن صدای دوستان، اجازه پخش صدا را بده."))};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==="connected")voiceSay("🎙️ ویس متصل است");if(["failed","disconnected","closed"].includes(pc.connectionState))voiceSay("اتصال صوتی ناپایدار شد؛ دوباره ویس را روشن کن.")};
+  return pc;
+ }
+ async function callPeer(id){
+  if(!voiceEnabled||!voiceStream||id===playerId)return;
+  try{const pc=makePeer(id);if(pc.signalingState!=="stable")return;const offer=await pc.createOffer();await pc.setLocalDescription(offer);send({type:"voiceSignal",to:id,signal:{description:pc.localDescription}})}catch(e){voiceSay("برقراری تماس صوتی انجام نشد.") }
+ }
+ async function handleVoiceSignal(m){
+  if(!voiceEnabled||!voiceStream)return;
+  try{const pc=makePeer(m.from);if(m.signal.description){await pc.setRemoteDescription(m.signal.description);if(m.signal.description.type==="offer"){const answer=await pc.createAnswer();await pc.setLocalDescription(answer);send({type:"voiceSignal",to:m.from,signal:{description:pc.localDescription}})}}else if(m.signal.candidate){await pc.addIceCandidate(m.signal.candidate)}}catch(e){console.warn("Voice signaling",e);voiceSay("مشکل در اتصال صدای دوست؛ دوباره تلاش کن.")}
+ }
+ function closeVoice(){for(const pc of voicePeers.values())pc.close();voicePeers.clear();audioBin.innerHTML="";if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null}voiceEnabled=false;voiceBtn.setAttribute("aria-pressed","false");voiceBtn.textContent="🎙️ فعال‌سازی ویس"}
+ voiceBtn.addEventListener("click",async()=>{
+  if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}
+  if(!roomCode){voiceSay("اول از بخش بازی گروهی اتاق بساز یا وارد اتاق دوستت شو.");return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){voiceSay("مرورگر این دستگاه از میکروفون پشتیبانی نمی‌کند؛ با Chrome و HTTPS امتحان کن.");return}
+  try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});voiceEnabled=true;voiceBtn.setAttribute("aria-pressed","true");voiceBtn.textContent="🔴 خاموش کردن ویس";voiceSay("میکروفون روشن است؛ در حال اتصال به دوستان...");
+   for(const id of remotes.keys())await callPeer(id);
+  }catch(e){closeVoice();voiceSay(e.name==="NotAllowedError"?"اجازه میکروفون داده نشد؛ دسترسی سایت را در مرورگر فعال کن.":"میکروفون در دسترس نیست.")}
+ });
  function handle(m){
+  if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
   if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");return}
   if(m.type==="onlineCount"){$("online-count").textContent="● آنلاین: "+m.count.toLocaleString("fa-IR");return}
   if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="چت جهانی فعال است";return}
   if(m.type==="roomCreated"||m.type==="joinedRoom"){
    roomCode=m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
-   clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId)addRemote(p)});renderPlayers(m.players||[]);return;
+   clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId){addRemote(p);if(voiceEnabled)callPeer(p.id)}});renderPlayers(m.players||[]);return;
   }
-  if(m.type==="playerJoined"){addRemote(m.player);renderPlayers(m.players||[]);return}
-  if(m.type==="playerLeft"){const r=remotes.get(m.id);if(r)G.remove(r.root);remotes.delete(m.id);renderPlayers(m.players||[]);return}
+  if(m.type==="playerJoined"){addRemote(m.player);if(voiceEnabled&&m.player)callPeer(m.player.id);renderPlayers(m.players||[]);return}
+  if(m.type==="playerLeft"){const r=remotes.get(m.id);if(r)G.remove(r.root);remotes.delete(m.id);const pc=voicePeers.get(m.id);if(pc)pc.close();voicePeers.delete(m.id);const au=$("voice-audio-"+m.id);if(au)au.remove();renderPlayers(m.players||[]);return}
   if(m.type==="state"){updatePlayer(m.player);return}
   if(m.type==="mission"){addEvent("⚔ "+m.by+" رویداد گروهی را شروع کرد: "+m.title);return}
-  if(m.type==="leftRoom"){roomCode="";clearRemotes();say("از اتاق خارج شدی.");return}
+  if(m.type==="leftRoom"){roomCode="";clearRemotes();closeVoice();say("از اتاق خارج شدی.");return}
  }
  function renderPlayers(list){playersEl.textContent="بازیکنان اتاق: "+list.map(p=>p.name).join("، ")}
  function whenReady(fn){const poll=()=>{if(socket&&socket.readyState===WebSocket.OPEN)fn();else if(socket&&socket.readyState===WebSocket.CONNECTING)setTimeout(poll,150);else connect()&&setTimeout(poll,150)};poll()}
