@@ -406,7 +406,21 @@ async function pick(c){
  try{const a=await actorOf(c);if(sel!==c)return;
   if(actor)actor.root.parent&&actor.root.parent.remove(actor.root);
   actor=a;a.root.position.set(0,0,0);a.root.rotation.y=0;P.add(a.root);a.play('Idle_A');$('msg').textContent='کاراکتر آماده است؛ شروع بازی را بزن.';$('go2').disabled=false}
- catch(e){console.error(e);$('msg').textContent='بارگذاری کاراکتر ناموفق بود. اینترنت را بررسی کن و دوباره روی کاراکتر بزن. '+((e&&e.message)||e);$('go2').disabled=true}}
+ catch(e){console.error('Character model failed; using built-in NEXORA avatar:',e);if(sel!==c)return;
+  const root=new THREE.Group(),armor=new THREE.MeshStandardMaterial({color:0x183b55,metalness:.78,roughness:.28}),glow=new THREE.MeshStandardMaterial({color:0x25d9ff,metalness:.45,roughness:.22,emissive:0x087ca0,emissiveIntensity:.65}),skin=new THREE.MeshStandardMaterial({color:0xc58b68}),dark=new THREE.MeshStandardMaterial({color:0x101a27,metalness:.55,roughness:.35});
+  const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;root.add(o);return o};
+  part(new THREE.CylinderGeometry(.34,.43,.78,12),armor,0,1.05,0);
+  part(new THREE.SphereGeometry(.29,16,12),skin,0,1.66,0);
+  part(new THREE.SphereGeometry(.32,16,12,0,Math.PI*2,0,Math.PI*.56),dark,0,1.72,0);
+  part(new THREE.BoxGeometry(.48,.12,.12),glow,0,1.7,.255);
+  part(new THREE.CylinderGeometry(.13,.16,.72,10),dark,-.2,.43,0);
+  part(new THREE.CylinderGeometry(.13,.16,.72,10),dark,.2,.43,0);
+  part(new THREE.CylinderGeometry(.11,.13,.62,10),armor,-.48,1.08,0).rotation.z=-.18;
+  part(new THREE.CylinderGeometry(.11,.13,.62,10),armor,.48,1.08,0).rotation.z=.18;
+  part(new THREE.BoxGeometry(.13,.72,.13),glow,.48,1.08,.04);
+  const a={root,mx:{update(){}},cur:null,act:null,play(){},once(){}};actor=a;a.root.position.set(0,0,0);P.add(root);
+  $('msg').textContent='کاراکتر آماده است؛ شروع بازی را بزن.';$('go2').disabled=false;
+ }}
 function enterSelect(){playerName=$('nm').value.trim()||'بازیکن';show('s2');mode='p';
  cam.position.set(0,1.3,4.8);cam.lookAt(0,1,0);$('pv').appendChild(R.domElement);fit();pick(CH[0])}
 $('go1').onclick=enterSelect;$('nm').onkeydown=e=>{if(e.key==='Enter')enterSelect()};
