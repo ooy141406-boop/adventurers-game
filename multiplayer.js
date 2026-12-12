@@ -5,6 +5,12 @@
  try{playerKey=localStorage.getItem("nexora-player-key")||"";if(!/^[a-zA-Z0-9-]{16,80}$/.test(playerKey)){playerKey=crypto.randomUUID();localStorage.setItem("nexora-player-key",playerKey)}}catch{playerKey=(crypto.randomUUID?crypto.randomUUID():("nexora-"+Math.random().toString(36).slice(2)+Date.now()))}
  window.adventurersSaveProfile=()=>{if(socket&&socket.readyState===WebSocket.OPEN&&window.adventurersGetProfileData)send({type:"saveProfile",profile:window.adventurersGetProfileData()})};const voicePeers=new Map(),pendingIce=new Map();
  const remotes=new Map(),chatBox=$("global-chat-messages");
+const pingBadge=document.createElement("div");pingBadge.id="nexora-ping";pingBadge.textContent="PING -- ms";
+Object.assign(pingBadge.style,{position:"fixed",left:"12px",top:"calc(48px + env(safe-area-inset-top,0px))",zIndex:"10025",padding:"5px 9px",borderRadius:"9px",background:"#101c2ddd",border:"1px solid #6b8199",color:"#d8f5ff",font:"bold 12px Tahoma",pointerEvents:"none"});
+document.body.appendChild(pingBadge);
+let pingSentAt=0,pingTimer=null,lastPing=0;
+function pingStart(){if(pingTimer)clearInterval(pingTimer);pingTimer=setInterval(()=>{if(socket&&socket.readyState===WebSocket.OPEN){pingSentAt=performance.now();send({type:"ping",sentAt:pingSentAt})}},3000)}
+pingStart();
  const say=t=>{status.textContent=t};
  const addEvent=t=>{const p=document.createElement("div");p.textContent=t;eventsEl.prepend(p);while(eventsEl.children.length>5)eventsEl.lastChild.remove()};
  function chatLine(name,text){const p=document.createElement("div");p.textContent=name+": "+text;chatBox.appendChild(p);while(chatBox.children.length>80)chatBox.firstChild.remove();chatBox.scrollTop=chatBox.scrollHeight}
@@ -101,6 +107,7 @@
  voiceBtn.addEventListener("click",()=>{if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}voicePendingStart=true;startVoice()});window.adventurersToggleVoice=()=>voiceBtn.click();
  function handle(m){
   if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
+  if(m.type==="pong"){if(Number.isFinite(m.sentAt)&&pingSentAt){lastPing=Math.max(0,Math.round(performance.now()-m.sentAt));pingBadge.textContent="PING "+lastPing+" ms";pingBadge.style.color=lastPing<100?"#7dffb0":lastPing<220?"#ffe08a":"#ff9b9b"}return}
   if(m.type==="profileLoaded"){if(window.adventurersApplyProfile)window.adventurersApplyProfile(m.profile||{});if(window.adventurersSaveProfile)window.adventurersSaveProfile();say("اطلاعات بازیکن از دیتابیس بازیابی شد.");return}
   if(m.type==="profileSaved"){say("اطلاعات بازیکن ذخیره شد.");return}
   if(m.type==="profileError"){say(m.message||"ذخیره اطلاعات با مشکل روبه‌رو شد.");return}
