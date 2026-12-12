@@ -88,6 +88,7 @@ input:focus{outline:none;border-color:var(--acc)}
 #grid i{aspect-ratio:1;border-radius:10px;background:#2a2a35;border:2px solid #3d3d4d}
 /* Chat overlay fix: always above canvas and mobile touch controls */
 #online-count{position:fixed!important;left:12px!important;top:calc(12px + env(safe-area-inset-top,0px))!important;z-index:10020!important;pointer-events:none}
+#nexora-ping{position:fixed!important;left:12px!important;top:calc(48px + env(safe-area-inset-top,0px))!important;z-index:60000!important;display:block!important;visibility:visible!important;min-width:145px;padding:7px 10px;border:1px solid #52d6ff;border-radius:10px;background:rgba(8,20,38,.94);box-shadow:0 3px 12px #0009;color:#7dffb0;font:700 13px Tahoma,sans-serif;text-align:center;direction:rtl;pointer-events:none}
 #global-chat-toggle{position:fixed!important;right:12px!important;top:calc(12px + env(safe-area-inset-top,0px))!important;z-index:10030!important;min-height:46px;min-width:120px;box-shadow:0 3px 12px #0008;touch-action:manipulation}
 #global-chat{position:fixed!important;right:12px!important;top:calc(68px + env(safe-area-inset-top,0px))!important;z-index:10040!important;width:min(360px,calc(100vw - 24px))!important;height:min(54vh,410px)!important;max-height:calc(100dvh - 90px)!important;pointer-events:auto!important}
 #global-chat[hidden]{display:none!important}
@@ -210,7 +211,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
   <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
   <button class="btn" id="go1">ادامه</button>
-  <div id="build-version" dir="ltr">NEXORA · VERSION 30</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
+  <div id="build-version" dir="ltr">NEXORA · VERSION 31</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
 </section>
 <section class="s" id="s2">
   <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
@@ -224,6 +225,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <div id="gv"></div>
   <div id="tag"></div>
   
+  <div id="nexora-ping" aria-live="polite">پینگ اتصال: -- ms</div>
   <div id="online-count">● آنلاین: ۰</div>
   <button id="shop-open" type="button" hidden>🏪 فروشگاه</button>
   <button id="nearby-shop" type="button" hidden>🏪 ورود به فروشگاه</button>
@@ -595,12 +597,12 @@ function mv(e){const r=J.getBoundingClientRect(),h=r.width/2;let x=e.clientX-r.l
  if(l>h){x*=h/l;y*=h/l}jv.x=x/h;jv.y=y/h;K.style.transform='translate('+x*.55+'px,'+y*.55+'px)'}
 J.style.touchAction='none';J.style.pointerEvents='auto';J.style.userSelect='none';
 const stopJoy=e=>{if(!e||jid===null||e.pointerId===undefined||e.pointerId===jid){jid=null;jv.x=0;jv.y=0;K.style.transform='none'}};
-J.addEventListener('pointerdown',e=>{e.preventDefault();jid=e.pointerId;try{J.setPointerCapture(jid)}catch(_){}mv(e)},{passive:false});
-J.addEventListener('pointermove',e=>{if(e.pointerId===jid){e.preventDefault();mv(e)}},{passive:false});
-J.addEventListener('pointerup',stopJoy);J.addEventListener('pointercancel',stopJoy);J.addEventListener('lostpointercapture',stopJoy);
-J.addEventListener('touchstart',e=>{if(jid!==null)return;e.preventDefault();const t=e.changedTouches[0];jid='touch';mv({clientX:t.clientX,clientY:t.clientY})},{passive:false});
-J.addEventListener('touchmove',e=>{if(jid!=='touch')return;e.preventDefault();const t=e.changedTouches[0];mv({clientX:t.clientX,clientY:t.clientY})},{passive:false});
-J.addEventListener('touchend',e=>{if(jid==='touch')stopJoy()},{passive:false});J.addEventListener('touchcancel',e=>{if(jid==='touch')stopJoy()},{passive:false});
+J.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jid=e.pointerId;try{J.setPointerCapture(jid)}catch(_){}mv(e)},{passive:false});
+J.addEventListener('pointermove',e=>{if(e.pointerId===jid){e.preventDefault();e.stopPropagation();mv(e)}},{passive:false});
+J.addEventListener('pointerup',e=>{e.stopPropagation();stopJoy(e)});J.addEventListener('pointercancel',e=>{e.stopPropagation();stopJoy(e)});J.addEventListener('lostpointercapture',e=>{e.stopPropagation();stopJoy(e)});
+J.addEventListener('touchstart',e=>{e.stopPropagation();if(jid!==null)return;e.preventDefault();const t=e.changedTouches[0];jid='touch';mv({clientX:t.clientX,clientY:t.clientY})},{passive:false});
+J.addEventListener('touchmove',e=>{e.stopPropagation();if(jid!=='touch')return;e.preventDefault();const t=e.changedTouches[0];mv({clientX:t.clientX,clientY:t.clientY})},{passive:false});
+J.addEventListener('touchend',e=>{e.stopPropagation();if(jid==='touch')stopJoy()},{passive:false});J.addEventListener('touchcancel',e=>{e.stopPropagation();if(jid==='touch')stopJoy()},{passive:false});
 $('go2').onclick=()=>{if(!actor)return;
  try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(-24,0,0);applyEquipment();$('loading-screen').hidden=false;
  $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');if(window.adventurersShowComms)window.adventurersShowComms();mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect();if(window.adventurersEnterWorld)window.adventurersEnterWorld(playerName,sel&&sel.id||'Ranger');setTimeout(()=>$('loading-screen').hidden=true,1150)};
