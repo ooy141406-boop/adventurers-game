@@ -1,6 +1,9 @@
 (() => {
  const $=id=>document.getElementById(id),panel=$("mp-panel"),status=$("mp-status"),playersEl=$("mp-players"),eventsEl=$("mp-events");
- let socket=null,roomCode="",playerId="",lastSend=0,chatName="بازیکن",voiceStream=null,voiceEnabled=false,voicePendingStart=false;const voicePeers=new Map(),pendingIce=new Map();
+ let socket=null,roomCode="",playerId="",lastSend=0,chatName="بازیکن",voiceStream=null,voiceEnabled=false,voicePendingStart=false;
+ let playerKey="";
+ try{playerKey=localStorage.getItem("nexora-player-key")||"";if(!/^[a-zA-Z0-9-]{16,80}$/.test(playerKey)){playerKey=crypto.randomUUID();localStorage.setItem("nexora-player-key",playerKey)}}catch{playerKey=(crypto.randomUUID?crypto.randomUUID():("nexora-"+Math.random().toString(36).slice(2)+Date.now()))}
+ window.adventurersSaveProfile=()=>{if(socket&&socket.readyState===WebSocket.OPEN&&window.adventurersGetProfileData)send({type:"saveProfile",profile:window.adventurersGetProfileData()})};const voicePeers=new Map(),pendingIce=new Map();
  const remotes=new Map(),chatBox=$("global-chat-messages");
  const say=t=>{status.textContent=t};
  const addEvent=t=>{const p=document.createElement("div");p.textContent=t;eventsEl.prepend(p);while(eventsEl.children.length>5)eventsEl.lastChild.remove()};
@@ -24,7 +27,7 @@
   return true;
  }
  window.adventurersConnect=connect;
- window.adventurersEnterWorld=(name,character)=>{chatName=name||playerName||"بازیکن";whenReady(()=>send({type:"enterWorld",name:chatName,character:character||"Ranger"}))};
+ window.adventurersEnterWorld=(name,character)=>{chatName=name||playerName||"بازیکن";whenReady(()=>send({type:"enterWorld",name:chatName,character:character||"Ranger",playerKey}))};
  window.adventurersUpdateState=(pos,rotation)=>{if(roomCode!=="WORLD"||!socket||socket.readyState!==WebSocket.OPEN)return;const now=performance.now();if(now-lastSend<65)return;lastSend=now;send({type:"state",x:pos.x,y:pos.y,z:pos.z,rotation})};
  const send=o=>{if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(o));else say("اول به سرور وصل شو.")};
  function characterById(id){return(CH||[]).find(c=>c.id===id)||CH[0]}
@@ -98,6 +101,9 @@
  voiceBtn.addEventListener("click",()=>{if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}voicePendingStart=true;startVoice()});window.adventurersToggleVoice=()=>voiceBtn.click();
  function handle(m){
   if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
+  if(m.type==="profileLoaded"){if(window.adventurersApplyProfile)window.adventurersApplyProfile(m.profile||{});say("اطلاعات بازیکن از دیتابیس بازیابی شد.");return}
+  if(m.type==="profileSaved"){say("اطلاعات بازیکن ذخیره شد.");return}
+  if(m.type==="profileError"){say(m.message||"ذخیره اطلاعات با مشکل روبه‌رو شد.");return}
   if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");if(m.type==="chatError")$("global-chat-status").textContent=m.message||"ارسال پیام ناموفق بود";return}
   if(m.type==="onlineCount"){$("online-count").textContent="● آنلاین: "+m.count.toLocaleString("fa-IR");return}
   if(m.type==="chatHistory"){(m.messages||[]).forEach(line=>chatLine(line.name||"بازیکن",line.text||""));return}
