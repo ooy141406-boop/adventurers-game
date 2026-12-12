@@ -4,6 +4,7 @@ const PORT = Number(process.env.PORT || 10000);
 const rooms = new Map();
 const clients = new Set();
 const chatHistory = [];
+const world = { players: new Map() };
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
   res.end(JSON.stringify({ ok: true, service: "adventurers-multiplayer", rooms: rooms.size, online: clients.size }));
@@ -21,7 +22,7 @@ function makeCode() {
 }
 function leave(ws) {
   const code=ws.roomCode; if(!code) return;
-  const room=rooms.get(code); ws.roomCode=null; if(!room) return;
+  const room=code==="WORLD"?world:rooms.get(code); ws.roomCode=null; if(!room) return;
   room.players.delete(ws.playerId);
   broadcast(room,{type:"playerLeft",id:ws.playerId,players:roomSnapshot(room)});
   if(room.players.size===0) rooms.delete(code);
@@ -38,6 +39,13 @@ wss.on("connection", ws => {
       if(now-ws.lastChatAt<650)return send(ws,{type:"chatError",message:"برای ارسال پیام کمی صبر کن."});
       ws.lastChatAt=now;
       const line={type:"globalChat",name:String(msg.name||"بازیکن").slice(0,16),text,at:now};chatHistory.push(line);if(chatHistory.length>60)chatHistory.shift();broadcastAll(line); return;
+    }
+    if(msg.type==="enterWorld"){
+      leave(ws);
+      const p={id:ws.playerId,ws,name:String(msg.name||"بازیکن").slice(0,16),character:String(msg.character||"Ranger").slice(0,32),x:0,y:0,z:0,rotation:0};
+      world.players.set(p.id,p);ws.roomCode="WORLD";
+      send(ws,{type:"worldJoined",selfId:ws.playerId,players:roomSnapshot(world)});
+      broadcast(world,{type:"playerJoined",player:{id:p.id,name:p.name,character:p.character},players:roomSnapshot(world)},ws);return;
     }
     if (msg.type==="createRoom") {
       leave(ws); const code=makeCode(), room={players:new Map()};
@@ -57,12 +65,12 @@ wss.on("connection", ws => {
       broadcast(room,{type:"playerJoined",player:{id:p.id,name:p.name,character:p.character},players:roomSnapshot(room)},ws); return;
     }
     if(msg.type==="voiceSignal"){
-      const room=ws.roomCode&&rooms.get(ws.roomCode);if(!room)return;
+      const room=ws.roomCode==="WORLD"?world:(ws.roomCode&&rooms.get(ws.roomCode));if(!room)return;
       const target=room.players.get(String(msg.to||""));if(!target||target.ws===ws)return;
       const signal=msg.signal;if(!signal||(!signal.description&&!signal.candidate))return;
       send(target.ws,{type:"voiceSignal",from:ws.playerId,signal});return;
     }
-    const room=ws.roomCode&&rooms.get(ws.roomCode); if(!room) return;
+    const room=ws.roomCode==="WORLD"?world:(ws.roomCode&&rooms.get(ws.roomCode)); if(!room) return;
     const player=room.players.get(ws.playerId); if(!player) return;
     if(msg.type==="state") {
       for(const k of ["x","y","z","rotation"]) if(Number.isFinite(msg[k])) player[k]=Math.max(-100,Math.min(100,msg[k]));
