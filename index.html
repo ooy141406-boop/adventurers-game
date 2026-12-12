@@ -210,7 +210,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
   <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
   <button class="btn" id="go1">ادامه</button>
-  <div id="build-version" dir="ltr">NEXORA · VERSION 22</div>
+  <div id="build-version" dir="ltr">NEXORA · VERSION 23</div>
 </section>
 <section class="s" id="s2">
   <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
@@ -274,11 +274,11 @@ input:focus{outline:none;border-color:var(--acc)}
 <script>
 window.addEventListener('error',function(e){
  const v=document.getElementById('build-version');
- if(v&&e&&e.message){v.textContent='NEXORA · VERSION 22 · LOAD ERROR';v.title=e.message;}
+ if(v&&e&&e.message){v.textContent='NEXORA · VERSION 23 · LOAD ERROR';v.title=e.message;}
 });
 window.addEventListener('unhandledrejection',function(e){
  const v=document.getElementById('build-version');
- if(v){v.textContent='NEXORA · VERSION 22 · STARTUP ERROR';v.title=String(e.reason||'Unknown error');}
+ if(v){v.textContent='NEXORA · VERSION 23 · STARTUP ERROR';v.title=String(e.reason||'Unknown error');}
 });
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.147.0/build/three.min.js'"></script>
