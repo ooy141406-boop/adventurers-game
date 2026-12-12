@@ -58,7 +58,7 @@
  }
  async function handleVoiceSignal(m){
   if(!voiceEnabled||!voiceStream)return;
-  try{const pc=makePeer(m.from);if(m.signal.description){await pc.setRemoteDescription(m.signal.description);const queued=pendingIce.get(m.from)||[];for(const c of queued)await pc.addIceCandidate(c).catch(()=>{});pendingIce.set(m.from,[]);if(m.signal.description.type==="offer"){if(voiceStream)voiceStream.getTracks().forEach(t=>{if(!pc.getSenders().some(s=>s.track===t))pc.addTrack(t,voiceStream)});const answer=await pc.createAnswer();await pc.setLocalDescription(answer);send({type:"voiceSignal",to:m.from,signal:{description:pc.localDescription}})}}else if(m.signal.candidate){if(pc.remoteDescription)await pc.addIceCandidate(m.signal.candidate);else pendingIce.get(m.from)?.push(m.signal.candidate)}}catch(e){console.warn("Voice signaling",e);voiceSay("مشکل در اتصال صدای دوست؛ دوباره تلاش کن.")}
+  try{const pc=makePeer(m.from);if(m.signal.description){if(m.signal.description.type==="offer"&&pc.signalingState!=="stable")await pc.setLocalDescription({type:"rollback"});await pc.setRemoteDescription(m.signal.description);const queued=pendingIce.get(m.from)||[];for(const c of queued)await pc.addIceCandidate(c).catch(()=>{});pendingIce.set(m.from,[]);if(m.signal.description.type==="offer"){if(voiceStream)voiceStream.getTracks().forEach(t=>{if(!pc.getSenders().some(s=>s.track===t))pc.addTrack(t,voiceStream)});const answer=await pc.createAnswer();await pc.setLocalDescription(answer);send({type:"voiceSignal",to:m.from,signal:{description:pc.localDescription}})}}else if(m.signal.candidate){if(pc.remoteDescription)await pc.addIceCandidate(m.signal.candidate);else pendingIce.get(m.from)?.push(m.signal.candidate)}}catch(e){console.warn("Voice signaling",e);voiceSay("مشکل در اتصال صدای دوست؛ دوباره تلاش کن.")}
  }
  function closeVoice(){for(const pc of voicePeers.values())pc.close();voicePeers.clear();audioBin.innerHTML="";if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null}voiceEnabled=false;voiceBtn.setAttribute("aria-pressed","false");voiceBtn.textContent="🎙️ فعال‌سازی ویس"}
  voiceBtn.addEventListener("click",async()=>{
@@ -66,7 +66,7 @@
   if(roomCode!=="WORLD"){voiceSay("در حال اتصال به دنیای مشترک...");if(window.adventurersEnterWorld)window.adventurersEnterWorld(chatName,sel&&sel.id||"Ranger");return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){voiceSay("مرورگر این دستگاه از میکروفون پشتیبانی نمی‌کند؛ با Chrome و HTTPS امتحان کن.");return}
   try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});voiceEnabled=true;voiceBtn.setAttribute("aria-pressed","true");voiceBtn.textContent="🔴 خاموش کردن ویس";voiceSay("میکروفون روشن است؛ در حال اتصال به دوستان...");
-   for(const id of remotes.keys())if(playerId<id)await callPeer(id);
+   for(const id of remotes.keys())await callPeer(id);
   }catch(e){closeVoice();voiceSay(e.name==="NotAllowedError"?"اجازه میکروفون داده نشد؛ دسترسی سایت را در مرورگر فعال کن.":"میکروفون در دسترس نیست.")}
  });
  function handle(m){
