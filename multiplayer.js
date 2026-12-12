@@ -29,9 +29,10 @@
  async function addRemote(p){
   if(!p||p.id===playerId||remotes.has(p.id))return;
   const c=characterById(p.character);
-  try{const gltf=await load(U(c.file)),model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),scale=2/Math.max(.01,bounds.max.y-bounds.min.y);
+  try{const [gltf,clips]=await Promise.all([load(U(c.file)),getClips()]),model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),scale=2/Math.max(.01,bounds.max.y-bounds.min.y);
    model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;const root=new THREE.Group();root.add(model);root.position.set(p.x||0,p.y||0,p.z||0);root.rotation.y=p.rotation||0;G.add(root);
-   remotes.set(p.id,{root,target:{x:p.x||0,y:p.y||0,z:p.z||0,rotation:p.rotation||0},name:p.name||"دوست"});addEvent((p.name||"دوست")+" وارد بازی شد.");
+   const mixer=new THREE.AnimationMixer(model),idle=clips.Idle_A?mixer.clipAction(clips.Idle_A):null;if(idle)idle.play();
+   remotes.set(p.id,{root,target:{x:p.x||0,y:p.y||0,z:p.z||0,rotation:p.rotation||0},name:p.name||"دوست",mixer,clips,action:idle,motion:"idle"});addEvent((p.name||"دوست")+" وارد بازی شد.");
   }catch(err){console.warn("Remote character load failed",err)}
  }
  function updatePlayer(p){if(!p||p.id===playerId)return;const r=remotes.get(p.id);if(!r){addRemote(p);return}r.target={x:p.x||0,y:p.y||0,z:p.z||0,rotation:p.rotation||0}}
@@ -68,7 +69,7 @@
  });
  function handle(m){
   if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
-  if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");return}
+  if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");if(m.type==="chatError")$("global-chat-status").textContent=m.message||"ارسال پیام ناموفق بود";return}
   if(m.type==="onlineCount"){$("online-count").textContent="● آنلاین: "+m.count.toLocaleString("fa-IR");return}
   if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="چت جهانی فعال است";return}
   if(m.type==="roomCreated"||m.type==="joinedRoom"){
@@ -101,7 +102,7 @@
  $("global-chat-close").addEventListener("click",()=>$("global-chat").hidden=true);
  $("global-chat-form").addEventListener("submit",e=>{e.preventDefault();const input=$("global-chat-input"),value=input.value.trim();if(!value)return;if(!connect())return;whenReady(()=>{send({type:"globalChat",name:chatName,text:value});input.value=""})});
  function tick(now){requestAnimationFrame(tick);if(roomCode&&socket&&socket.readyState===WebSocket.OPEN&&actor&&mode==="g"&&now-lastSend>90){lastSend=now;const o=actor.root;send({type:"state",x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y})}
-  for(const r of remotes.values()){const t=r.target,o=r.root.position;o.x+=(t.x-o.x)*.28;o.y+=(t.y-o.y)*.28;o.z+=(t.z-o.z)*.28;let d=t.rotation-r.root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));r.root.rotation.y+=d*.28}
+  for(const r of remotes.values()){const t=r.target,o=r.root.position;o.x+=(t.x-o.x)*.28;o.y+=(t.y-o.y)*.28;o.z+=(t.z-o.z)*.28;let d=t.rotation-r.root.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));r.root.rotation.y+=d*.28;const moving=Math.hypot(t.x-o.x,t.z-o.z)>.08,next=moving?"run":"idle";if(r.mixer&&r.motion!==next){const clip=r.clips[moving?"Running_A":"Idle_A"]||r.clips[moving?"Walking_B":"Idle_A"];if(clip){const action=r.mixer.clipAction(clip);action.reset().fadeIn(.18).play();if(r.action)r.action.fadeOut(.18);r.action=action;r.motion=next}}if(r.mixer)r.mixer.update(.016)}
  }
  requestAnimationFrame(tick);
 })();
