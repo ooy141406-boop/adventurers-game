@@ -210,7 +210,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
   <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
   <button class="btn" id="go1">ادامه</button>
-  <div id="build-version" dir="ltr">NEXORA · VERSION 29</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
+  <div id="build-version" dir="ltr">NEXORA · VERSION 30</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
 </section>
 <section class="s" id="s2">
   <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
@@ -427,7 +427,7 @@ async function actorOf(c){
  if(c.id==="Ranger"){
   const bow=new THREE.Group(),arc=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,8,28,Math.PI),new THREE.MeshLambertMaterial({color:0x9a6030}));
   arc.rotation.z=Math.PI/2;bow.add(arc);
-  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.34,8),new THREE.MeshLambertMaterial({color:0x583a25}));grip.position.set(0,0,0);bow.add(grip);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.34,8),new THREE.MeshLambertMaterial({color:0x583a25}));grip.position.set(-24,0,0);bow.add(grip);
   const string=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.88,5),new THREE.MeshBasicMaterial({color:0xe8dfc7}));string.position.x=.04;string.rotation.z=.04;bow.add(string);
   bow.position.set(.38,1.05,.16);bow.rotation.y=-.25;root.add(bow);
  }
@@ -448,7 +448,7 @@ async function pick(c){
  $('go2').disabled=true;
  try{const a=await Promise.race([actorOf(c),new Promise((_,reject)=>setTimeout(()=>reject(new Error('character model timeout')),12000))]);if(sel!==c)return;
   if(actor)actor.root.parent&&actor.root.parent.remove(actor.root);
-  actor=a;a.root.position.set(0,0,0);a.root.rotation.y=0;P.add(a.root);a.play('Idle_A');$('msg').textContent='کاراکتر آماده است؛ شروع بازی را بزن.';$('go2').disabled=false}
+  actor=a;a.root.position.set(-24,0,0);a.root.rotation.y=0;P.add(a.root);a.play('Idle_A');$('msg').textContent='کاراکتر آماده است؛ شروع بازی را بزن.';$('go2').disabled=false}
  catch(e){console.error('Character model failed; using built-in NEXORA avatar:',e);if(sel!==c)return;
   const root=new THREE.Group(),armor=new THREE.MeshStandardMaterial({color:0x183b55,metalness:.78,roughness:.28}),glow=new THREE.MeshStandardMaterial({color:0x25d9ff,metalness:.45,roughness:.22,emissive:0x087ca0,emissiveIntensity:.65}),skin=new THREE.MeshStandardMaterial({color:0xc58b68}),dark=new THREE.MeshStandardMaterial({color:0x101a27,metalness:.55,roughness:.35});
   const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;root.add(o);return o};
@@ -461,7 +461,7 @@ async function pick(c){
   part(new THREE.CylinderGeometry(.11,.13,.62,10),armor,-.48,1.08,0).rotation.z=-.18;
   part(new THREE.CylinderGeometry(.11,.13,.62,10),armor,.48,1.08,0).rotation.z=.18;
   part(new THREE.BoxGeometry(.13,.72,.13),glow,.48,1.08,.04);
-  const a={root,mx:{update(){}},cur:null,act:null,play(){},once(){}};actor=a;a.root.position.set(0,0,0);P.add(root);
+  const a={root,mx:{update(){}},cur:null,act:null,play(){},once(){}};actor=a;a.root.position.set(-24,0,0);P.add(root);
   $('msg').textContent='کاراکتر آماده است؛ شروع بازی را بزن.';$('go2').disabled=false;
  }}
 function enterSelect(){playerName=$('nm').value.trim()||'بازیکن';show('s2');mode='p';
@@ -602,7 +602,7 @@ J.addEventListener('touchstart',e=>{if(jid!==null)return;e.preventDefault();cons
 J.addEventListener('touchmove',e=>{if(jid!=='touch')return;e.preventDefault();const t=e.changedTouches[0];mv({clientX:t.clientX,clientY:t.clientY})},{passive:false});
 J.addEventListener('touchend',e=>{if(jid==='touch')stopJoy()},{passive:false});J.addEventListener('touchcancel',e=>{if(jid==='touch')stopJoy()},{passive:false});
 $('go2').onclick=()=>{if(!actor)return;
- try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(0,0,0);applyEquipment();$('loading-screen').hidden=false;
+ try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(-24,0,0);applyEquipment();$('loading-screen').hidden=false;
  $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');if(window.adventurersShowComms)window.adventurersShowComms();mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect();if(window.adventurersEnterWorld)window.adventurersEnterWorld(playerName,sel&&sel.id||'Ranger');setTimeout(()=>$('loading-screen').hidden=true,1150)};
 
 const clock=new THREE.Clock(),hv=new THREE.Vector3();
