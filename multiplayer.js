@@ -76,7 +76,7 @@
   if(m.type==="chatHistory"){(m.messages||[]).forEach(line=>chatLine(line.name||"بازیکن",line.text||""));return}
   if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="پیام برای همه بازیکنان آنلاین ارسال شد";return}
   if(m.type==="worldJoined"||m.type==="roomCreated"||m.type==="joinedRoom"){
-   roomCode=m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
+   roomCode=m.type==="worldJoined"?"WORLD":m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
    clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId){addRemote(p);if(voiceEnabled&&playerId<p.id)callPeer(p.id)}});renderPlayers(m.players||[]);return;
   }
   if(m.type==="playerJoined"){addRemote(m.player);if(voiceEnabled&&m.player&&playerId<m.player.id)callPeer(m.player.id);renderPlayers(m.players||[]);return}
