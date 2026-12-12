@@ -171,6 +171,15 @@ input:focus{outline:none;border-color:var(--acc)}
 #shop-inventory{font-size:12px;color:#d8edc4;line-height:1.9;margin:8px 0}
 @media(max-width:600px){#bank{right:8px!important;gap:4px!important}.pill{height:34px;padding:0 3px}.pill svg{width:25px;height:25px}.pill b{font-size:15px;min-width:22px}.plus{width:24px;height:24px;font-size:17px}#multi{left:8px!important;padding:8px 10px!important;font-size:12px!important}#online-count{left:8px!important}#global-chat-toggle{right:8px!important;padding:8px 10px!important;font-size:12px!important}#shop-open{top:calc(62px + env(safe-area-inset-top,0px));left:50%;padding:8px 11px}#global-chat{top:calc(112px + env(safe-area-inset-top,0px))!important;right:8px!important;width:calc(100vw - 16px)!important}#mp-panel{left:8px!important;width:min(310px,calc(100vw - 16px))!important;top:calc(108px + env(safe-area-inset-top,0px))!important}}
 </style>
+
+<style>
+/* Final touch target positions: chat and voice never overlap the online counter. */
+#global-chat-toggle{position:fixed!important;left:10px!important;right:auto!important;top:calc(10px + env(safe-area-inset-top,0px))!important;z-index:190!important;pointer-events:auto!important;touch-action:manipulation!important}
+#global-chat{position:fixed!important;left:10px!important;right:auto!important;top:calc(62px + env(safe-area-inset-top,0px))!important;z-index:195!important;pointer-events:auto!important}
+#voice-toggle{position:fixed!important;right:10px!important;left:auto!important;top:calc(58px + env(safe-area-inset-top,0px))!important;z-index:190!important;pointer-events:auto!important;touch-action:manipulation!important}
+#voice-status{right:10px!important;left:auto!important;top:calc(105px + env(safe-area-inset-top,0px))!important;z-index:189!important}
+#online-count{left:10px!important;right:auto!important;top:calc(62px + env(safe-area-inset-top,0px))!important;pointer-events:none!important;z-index:120!important}
+</style>
 </head>
 <body>
 <div id="loading-screen" hidden><div class="load-emblem">⚔️</div><h2>ماجراجویان</h2><p>در حال آماده‌سازی سرزمین...</p><div class="load-track"><i></i></div><small>جنگل‌ها • قلعه • دهکده • ماجراجویی</small></div>
