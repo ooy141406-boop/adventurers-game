@@ -5,9 +5,9 @@
  try{playerKey=localStorage.getItem("nexora-player-key")||"";if(!/^[a-zA-Z0-9-]{16,80}$/.test(playerKey)){playerKey=crypto.randomUUID();localStorage.setItem("nexora-player-key",playerKey)}}catch{playerKey=(crypto.randomUUID?crypto.randomUUID():("nexora-"+Math.random().toString(36).slice(2)+Date.now()))}
  window.adventurersSaveProfile=()=>{if(socket&&socket.readyState===WebSocket.OPEN&&window.adventurersGetProfileData)send({type:"saveProfile",profile:window.adventurersGetProfileData()})};const voicePeers=new Map(),pendingIce=new Map();
  const remotes=new Map(),chatBox=$("global-chat-messages");
-const pingBadge=document.createElement("div");pingBadge.id="nexora-ping";pingBadge.textContent="پینگ اتصال: -- ms";
-Object.assign(pingBadge.style,{position:"fixed",left:"12px",top:"calc(58px + env(safe-area-inset-top,0px))",zIndex:"999999",padding:"8px 12px",minWidth:"150px",textAlign:"center",borderRadius:"12px",background:"rgba(8,20,38,.96)",border:"2px solid #52d6ff",boxShadow:"0 3px 14px rgba(0,0,0,.65)",color:"#7dffb0",font:"bold 14px Tahoma",pointerEvents:"none",display:"block",visibility:"visible"});
-document.body.appendChild(pingBadge);
+const pingBadge=document.getElementById("nexora-ping")||document.createElement("div");pingBadge.id="nexora-ping";pingBadge.textContent="پینگ اتصال: -- ms";
+Object.assign(pingBadge.style,{position:"fixed",left:"12px",top:"calc(48px + env(safe-area-inset-top,0px))",zIndex:"999999",padding:"8px 12px",minWidth:"150px",textAlign:"center",borderRadius:"12px",background:"rgba(8,20,38,.96)",border:"2px solid #52d6ff",boxShadow:"0 3px 14px rgba(0,0,0,.65)",color:"#7dffb0",font:"bold 14px Tahoma",pointerEvents:"none",display:"block",visibility:"visible"});
+if(!pingBadge.isConnected)document.body.appendChild(pingBadge);
 let pingSentAt=0,pingTimer=null,lastPing=0;
 function pingStart(){if(pingTimer)clearInterval(pingTimer);pingTimer=setInterval(()=>{if(socket&&socket.readyState===WebSocket.OPEN){pingSentAt=performance.now();send({type:"ping",sentAt:pingSentAt})}},3000)}
 pingStart();
