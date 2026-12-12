@@ -27,7 +27,7 @@
   return true;
  }
  window.adventurersConnect=connect;
- window.adventurersEnterWorld=(name,character)=>{chatName=name||playerName||"بازیکن";whenReady(()=>send({type:"enterWorld",name:chatName,character:character||"Ranger",playerKey}))};
+ window.adventurersEnterWorld=(name,character)=>{chatName=name||playerName||"بازیکن";whenReady(()=>send({type:"enterWorld",name:chatName,character:character||"Ranger",playerKey,initialProfile:window.adventurersGetProfileData?window.adventurersGetProfileData():{}}))};
  window.adventurersUpdateState=(pos,rotation)=>{if(roomCode!=="WORLD"||!socket||socket.readyState!==WebSocket.OPEN)return;const now=performance.now();if(now-lastSend<65)return;lastSend=now;send({type:"state",x:pos.x,y:pos.y,z:pos.z,rotation})};
  const send=o=>{if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(o));else say("اول به سرور وصل شو.")};
  function characterById(id){return(CH||[]).find(c=>c.id===id)||CH[0]}
