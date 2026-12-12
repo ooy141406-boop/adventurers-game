@@ -609,7 +609,7 @@ J.onpointermove=e=>{if(e.pointerId===jid)mv(e)};
 J.onpointerup=J.onpointercancel=()=>{jid=null;jv.x=jv.y=0;K.style.transform='none'};
 $('go2').onclick=()=>{if(!actor)return;
  try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(0,0,0);applyEquipment();$('loading-screen').hidden=false;
- $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect();setTimeout(()=>$('loading-screen').hidden=true,1150)};
+ $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect();if(window.adventurersEnterWorld)window.adventurersEnterWorld(playerName,sel&&sel.id||'Ranger');setTimeout(()=>$('loading-screen').hidden=true,1150)};
 
 const clock=new THREE.Clock(),hv=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
