@@ -31,8 +31,8 @@ async function loadProfile(ws, playerKey, name, character, initialProfile) {
         body:JSON.stringify({
           player_key:playerKey, display_name:name, character_id:character,
           level:Math.max(1,Math.min(999,Number(initialProfile && initialProfile.level)||1)),
-          gold:Math.max(0,Math.min(1000000000,Number(initialProfile && initialProfile.gold)||500)),
-          gems:Math.max(0,Math.min(100000000,Number(initialProfile && initialProfile.gems)||20)),
+          gold:Math.max(0,Math.min(1000000000,Number.isFinite(Number(initialProfile && initialProfile.gold))?Number(initialProfile.gold):500)),
+          gems:Math.max(0,Math.min(100000000,Number.isFinite(Number(initialProfile && initialProfile.gems))?Number(initialProfile.gems):20)),
           inventory
         })
       });
