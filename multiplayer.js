@@ -38,6 +38,23 @@
   }catch(err){console.warn("Remote character load failed",err)}
  }
  function updatePlayer(p){if(!p||p.id===playerId)return;const r=remotes.get(p.id);if(!r){addRemote(p);return}r.target={x:p.x||0,y:p.y||0,z:p.z||0,rotation:p.rotation||0}}
+ window.adventurersTickRemotes=(dt)=>{
+  for(const r of remotes.values()){
+   const t=r.target,dx=t.x-r.root.position.x,dz=t.z-r.root.position.z,dist=Math.hypot(dx,dz);
+   r.root.position.x+=dx*Math.min(1,dt*12);r.root.position.y+=(t.y-r.root.position.y)*Math.min(1,dt*12);
+   r.root.position.z+=dz*Math.min(1,dt*12);
+   let da=((t.rotation-r.root.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
+   r.root.rotation.y+=da*Math.min(1,dt*10);
+   const moving=dist>.035,walk=Object.keys(r.clips).find(k=>/walk|run|movement/i.test(k));
+   const idle=Object.keys(r.clips).find(k=>/idle/i.test(k));
+   const desired=moving?(walk||idle):idle;
+   if(desired&&r.motion!==desired){
+    const next=r.mixer.clipAction(r.clips[desired]);next.reset().fadeIn(.16).play();
+    if(r.action)r.action.fadeOut(.16);r.action=next;r.motion=desired;
+   }
+   r.mixer.update(dt);
+  }
+ };
  function clearRemotes(){for(const r of remotes.values())G.remove(r.root);remotes.clear()}
  
  const voiceBtn=$("voice-toggle"),voiceStatus=$("voice-status"),audioBin=$("voice-audio-bin");
