@@ -73,7 +73,7 @@ wss.on("connection", ws => {
     const room=ws.roomCode==="WORLD"?world:(ws.roomCode&&rooms.get(ws.roomCode)); if(!room) return;
     const player=room.players.get(ws.playerId); if(!player) return;
     if(msg.type==="state") {
-      for(const k of ["x","y","z","rotation"]) if(Number.isFinite(msg[k])) player[k]=Math.max(-480,Math.min(480,msg[k]));
+      for(const k of ["x","y","z","rotation"]) if(Number.isFinite(msg[k])) player[k]=Math.max(-620,Math.min(620,msg[k]));
       broadcast(room,{type:"state",player:{id:player.id,name:player.name,character:player.character,x:player.x,y:player.y,z:player.z,rotation:player.rotation}},ws);
     } else if(msg.type==="mission") {
       const event={type:"mission",title:String(msg.title||"رویداد گروهی").slice(0,80),by:player.name};
