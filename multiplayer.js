@@ -8,8 +8,8 @@
 const pingBadge=document.getElementById("nexora-ping")||document.createElement("div");pingBadge.id="nexora-ping";pingBadge.textContent="پینگ اتصال: -- ms";
 Object.assign(pingBadge.style,{position:"fixed",left:"12px",top:"calc(48px + env(safe-area-inset-top,0px))",zIndex:"999999",padding:"8px 12px",minWidth:"150px",textAlign:"center",borderRadius:"12px",background:"rgba(8,20,38,.96)",border:"2px solid #52d6ff",boxShadow:"0 3px 14px rgba(0,0,0,.65)",color:"#7dffb0",font:"bold 14px Tahoma",pointerEvents:"none",display:"block",visibility:"visible"});
 if(!pingBadge.isConnected)document.body.appendChild(pingBadge);
-let pingSentAt=0,pingTimer=null,lastPing=0;
-function pingStart(){if(pingTimer)clearInterval(pingTimer);pingTimer=setInterval(()=>{if(socket&&socket.readyState===WebSocket.OPEN){pingSentAt=performance.now();send({type:"ping",sentAt:pingSentAt})}else{pingBadge.textContent="پینگ اتصال: قطع";pingBadge.style.color="#ff9b9b"}},3000)}
+let pingSentAt=0,pingTimer=null,lastPing=0,pingAwaiting=false;
+function pingStart(){if(pingTimer)clearInterval(pingTimer);pingTimer=setInterval(()=>{if(socket&&socket.readyState===WebSocket.OPEN){pingSentAt=performance.now();pingAwaiting=true;pingBadge.textContent="پینگ اتصال: در حال سنجش…";send({type:"ping",sentAt:pingSentAt})}else{pingBadge.textContent="پینگ اتصال: قطع";pingBadge.style.color="#ff9b9b"}},3000)}
 pingStart();
  const say=t=>{status.textContent=t};
  const addEvent=t=>{const p=document.createElement("div");p.textContent=t;eventsEl.prepend(p);while(eventsEl.children.length>5)eventsEl.lastChild.remove()};
@@ -26,8 +26,8 @@ pingStart();
   if(socket&&socket.readyState===WebSocket.CONNECTING)return true;
   try{socket=new WebSocket(url)}catch(e){say("آدرس سرور معتبر نیست.");return false}
   say("در حال اتصال به سرور...");
-  socket.onopen=()=>{say("به سرور وصل شدی.");$("global-chat-status").textContent="چت جهانی متصل است؛ پیام خودت را بفرست.";pingSentAt=performance.now();pingBadge.textContent="پینگ اتصال: در حال اندازه‌گیری…";send({type:"ping",sentAt:pingSentAt});};
-  socket.onclose=()=>{say("اتصال قطع شد. اگر Render خواب بوده، دوباره تلاش کن.");$("global-chat-status").textContent="اتصال چت قطع شد";$("online-count").textContent="● آنلاین: ۰";roomCode="";playersEl.textContent="";clearRemotes()};
+  socket.onopen=()=>{say("به سرور وصل شدی.");$("global-chat-status").textContent="چت جهانی متصل است؛ پیام خودت را بفرست.";pingSentAt=performance.now();pingAwaiting=true;pingBadge.textContent="پینگ اتصال: در حال سنجش…";send({type:"ping",sentAt:pingSentAt});};
+  socket.onclose=()=>{pingAwaiting=false;pingBadge.textContent="پینگ اتصال: قطع";pingBadge.style.color="#ff9b9b";say("اتصال قطع شد. اگر Render خواب بوده، دوباره تلاش کن.");$("global-chat-status").textContent="اتصال چت قطع شد";$("online-count").textContent="● آنلاین: ۰";roomCode="";playersEl.textContent="";clearRemotes()};
   socket.onerror=()=>say("اتصال به سرور برقرار نشد؛ آدرس Render را بررسی کن.");
   socket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handle(m)};
   return true;
@@ -107,7 +107,7 @@ pingStart();
  voiceBtn.addEventListener("click",()=>{if(voiceEnabled){closeVoice();voiceSay("میکروفون خاموش شد.");return}voicePendingStart=true;startVoice()});window.adventurersToggleVoice=()=>voiceBtn.click();
  function handle(m){
   if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
-  if(m.type==="pong"){if(Number.isFinite(m.sentAt)&&pingSentAt){lastPing=Math.max(1,Math.round(performance.now()-m.sentAt));pingBadge.textContent="پینگ اتصال: "+lastPing+" ms";pingBadge.style.color=lastPing<100?"#7dffb0":lastPing<220?"#ffe08a":"#ff9b9b"}return}
+  if(m.type==="pong"){if(Number.isFinite(m.sentAt)&&pingAwaiting&&pingSentAt){lastPing=Math.max(1,Math.round(performance.now()-pingSentAt));pingAwaiting=false;pingBadge.textContent="پینگ اتصال: "+lastPing+" ms";pingBadge.style.color=lastPing<100?"#7dffb0":lastPing<220?"#ffe08a":"#ff9b9b"}return}
   if(m.type==="profileLoaded"){if(window.adventurersApplyProfile)window.adventurersApplyProfile(m.profile||{});if(window.adventurersSaveProfile)window.adventurersSaveProfile();say("اطلاعات بازیکن از دیتابیس بازیابی شد.");return}
   if(m.type==="profileSaved"){say("اطلاعات بازیکن ذخیره شد.");return}
   if(m.type==="profileError"){say(m.message||"ذخیره اطلاعات با مشکل روبه‌رو شد.");return}
