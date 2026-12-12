@@ -375,7 +375,7 @@ async function getClips(){
  if(!clips){const r=await Promise.all(['General','MovementBasic'].map(n=>load(U('models/animations/Rig_Medium_'+n+'.glb'))));
   clips={};r.forEach(g=>g.animations.forEach(c=>clips[c.name]=c))}
  return clips}
-async async function actorOf(c){
+async function actorOf(c){
  if(cache[c.id])return cache[c.id];
  const g=await load(U(c.file));let cl=clips||{};
  const m=g.scene,b=new THREE.Box3().setFromObject(m),s=2/(b.max.y-b.min.y);
