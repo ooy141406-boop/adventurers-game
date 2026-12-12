@@ -115,6 +115,7 @@ wss.on("connection", ws => {
   ws.on("message", raw => {
     let msg; try { msg=JSON.parse(raw.toString()); } catch { return send(ws,{type:"error",message:"پیام نامعتبر است"}); }
     if (!msg || typeof msg.type!=="string") return;
+    if(msg.type==="ping"){send(ws,{type:"pong",sentAt:Number(msg.sentAt)||0});return;}
     if(msg.type==="globalChat"){
       const now=Date.now(), text=String(msg.text||"").replace(/[<>]/g,"").trim().slice(0,180);
       if(!text)return;
