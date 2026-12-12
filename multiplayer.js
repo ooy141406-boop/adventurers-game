@@ -24,6 +24,7 @@
   return true;
  }
  window.adventurersConnect=connect;
+ window.adventurersUpdateState=(pos,rotation)=>{if(!roomCode||!socket||socket.readyState!==WebSocket.OPEN)return;const now=performance.now();if(now-lastSend<65)return;lastSend=now;send({type:"state",x:pos.x,y:pos.y,z:pos.z,rotation})};
  const send=o=>{if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(o));else say("اول به سرور وصل شو.")};
  function characterById(id){return(CH||[]).find(c=>c.id===id)||CH[0]}
  async function addRemote(p){
@@ -71,7 +72,7 @@
   if(m.type==="voiceSignal"){handleVoiceSignal(m);return}
   if(m.type==="error"||m.type==="chatError"){say(m.message||"خطا");if(m.type==="chatError")$("global-chat-status").textContent=m.message||"ارسال پیام ناموفق بود";return}
   if(m.type==="onlineCount"){$("online-count").textContent="● آنلاین: "+m.count.toLocaleString("fa-IR");return}
-  if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="چت جهانی فعال است";return}
+  if(m.type==="globalChat"){chatLine(m.name||"بازیکن",m.text||"");$("global-chat-status").textContent="پیام برای همه بازیکنان آنلاین ارسال شد";return}
   if(m.type==="roomCreated"||m.type==="joinedRoom"){
    roomCode=m.code;playerId=m.selfId||playerId;$("mp-code").value=roomCode;say("اتاق آماده است. کد دعوت: "+roomCode);
    clearRemotes();(m.players||[]).forEach(p=>{if(p.id!==playerId){addRemote(p);if(voiceEnabled&&playerId>p.id)callPeer(p.id)}});renderPlayers(m.players||[]);return;
