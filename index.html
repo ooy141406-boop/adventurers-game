@@ -211,7 +211,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
   <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
   <button class="btn" id="go1">ادامه</button>
-  <div id="build-version" dir="ltr">NEXORA · VERSION 33</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
+  <div id="build-version" dir="ltr">NEXORA · VERSION 34</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
 </section>
 <section class="s" id="s2">
   <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
@@ -532,10 +532,10 @@ document.querySelectorAll('[data-exchange]').forEach(btn=>btn.addEventListener('
 $('grid').innerHTML='<i></i>'.repeat(12);
 $('bag').onpointerdown=e=>{e.preventDefault();renderInventory();$('inv').hidden=false};
 $('invx').onclick=()=>{$('inv').hidden=true};
-let yaw=0,pit=.30,lid=null,lx=0,ly=0;
+let yaw=0,pit=.20,lid=null,lx=0,ly=0;
 const gv=$('gv');
 gv.onpointerdown=e=>{if(lid!==null)return;lid=e.pointerId;lx=e.clientX;ly=e.clientY;gv.setPointerCapture(lid)};
-gv.onpointermove=e=>{if(e.pointerId!==lid)return;yaw-=(e.clientX-lx)*.006*sens;pit=Math.max(.12,Math.min(.85,pit+(e.clientY-ly)*.004*sens));lx=e.clientX;ly=e.clientY};
+gv.onpointermove=e=>{if(e.pointerId!==lid)return;yaw-=(e.clientX-lx)*.006*sens;pit=Math.max(.025,Math.min(.72,pit+(e.clientY-ly)*.004*sens));lx=e.clientX;ly=e.clientY};
 gv.onpointerup=gv.onpointercancel=e=>{if(e.pointerId===lid)lid=null};
 const J=$('joy'),K=$('knob');let jid=null,vy=0;
 const doJump=()=>{if(actor&&vy===0){vy=6.5}};
@@ -626,7 +626,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  actor.mx.update(dt);
  itemCd=Math.max(0,itemCd-dt);for(let i=FX.length-1;i>=0;i--){const x=FX[i];x.t+=dt;x.upd(x,dt);if(x.t>=x.life){G.remove(x.obj);FX.splice(i,1)}}
  if(window.adventurersTickRemotes)window.adventurersTickRemotes(dt);if(window.adventurersUpdateState)window.adventurersUpdateState(o.position,o.rotation.y);
- const cd=8.2,cp=Math.cos(pit);cam.position.set(o.position.x+Math.sin(yaw)*cp*cd,Math.sin(pit)*cd,o.position.z+Math.cos(yaw)*cp*cd);cam.lookAt(o.position.x,1.35+o.position.y,o.position.z);
+ const cd=7.2,cp=Math.cos(pit);cam.position.set(o.position.x+Math.sin(yaw)*cp*cd,o.position.y+Math.sin(pit)*cd+0.15,o.position.z+Math.cos(yaw)*cp*cd);cam.lookAt(o.position.x,1.48+o.position.y,o.position.z);
  R.render(G,cam);
  hv.set(o.position.x,2.5+o.position.y,o.position.z).project(cam);
  const el=R.domElement;$('tag').style.left=(hv.x*.5+.5)*el.clientWidth+'px';$('tag').style.top=(-hv.y*.5+.5)*el.clientHeight+'px'}
