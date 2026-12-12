@@ -142,7 +142,7 @@ input:focus{outline:none;border-color:var(--acc)}
 #global-chat-toggle{left:12px;right:auto;top:calc(12px + env(safe-area-inset-top,0px))!important;z-index:160!important}
 #global-chat{top:calc(64px + env(safe-area-inset-top,0px))!important;z-index:170!important}
 #voice-toggle{z-index:165!important;top:calc(58px + env(safe-area-inset-top,0px))!important}
-#online-count{pointer-events:none!important;top:calc(62px + env(safe-area-inset-top,0px))!important}
+#online-count{pointer-events:none!important;top:calc(108px + env(safe-area-inset-top,0px))!important}
 
 /* Reliable mobile controls: put interactive HUD above joystick, canvas and decorative overlays. */
 #global-chat-toggle,#voice-toggle{position:fixed!important;z-index:50000!important;display:flex!important;align-items:center;justify-content:center;min-height:48px!important;pointer-events:auto!important;touch-action:manipulation!important;isolation:isolate}
@@ -210,7 +210,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
   <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
   <button class="btn" id="go1">ادامه</button>
-  <div id="build-version" dir="ltr">NEXORA · VERSION 28</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
+  <div id="build-version" dir="ltr">NEXORA · VERSION 29</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
 </section>
 <section class="s" id="s2">
   <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
@@ -593,11 +593,14 @@ $('sens').oninput=e=>{sens=+e.target.value};
 addEventListener('keydown',e=>{if(e.key===' ')doJump()});
 function mv(e){const r=J.getBoundingClientRect(),h=r.width/2;let x=e.clientX-r.left-h,y=e.clientY-r.top-h;const l=Math.hypot(x,y);
  if(l>h){x*=h/l;y*=h/l}jv.x=x/h;jv.y=y/h;K.style.transform='translate('+x*.55+'px,'+y*.55+'px)'}
-J.style.touchAction='none';
-J.onpointerdown=e=>{e.preventDefault();jid=e.pointerId;J.setPointerCapture(jid);mv(e)};
-J.onpointermove=e=>{if(e.pointerId===jid){e.preventDefault();mv(e)}};
-const stopJoy=e=>{if(!e||e.pointerId===jid){jid=null;jv.x=jv.y=0;K.style.transform='none'}};
-J.onpointerup=stopJoy;J.onpointercancel=stopJoy;J.onlostpointercapture=stopJoy;
+J.style.touchAction='none';J.style.pointerEvents='auto';J.style.userSelect='none';
+const stopJoy=e=>{if(!e||jid===null||e.pointerId===undefined||e.pointerId===jid){jid=null;jv.x=0;jv.y=0;K.style.transform='none'}};
+J.addEventListener('pointerdown',e=>{e.preventDefault();jid=e.pointerId;try{J.setPointerCapture(jid)}catch(_){}mv(e)},{passive:false});
+J.addEventListener('pointermove',e=>{if(e.pointerId===jid){e.preventDefault();mv(e)}},{passive:false});
+J.addEventListener('pointerup',stopJoy);J.addEventListener('pointercancel',stopJoy);J.addEventListener('lostpointercapture',stopJoy);
+J.addEventListener('touchstart',e=>{if(jid!==null)return;e.preventDefault();const t=e.changedTouches[0];jid='touch';mv({clientX:t.clientX,clientY:t.clientY})},{passive:false});
+J.addEventListener('touchmove',e=>{if(jid!=='touch')return;e.preventDefault();const t=e.changedTouches[0];mv({clientX:t.clientX,clientY:t.clientY})},{passive:false});
+J.addEventListener('touchend',e=>{if(jid==='touch')stopJoy()},{passive:false});J.addEventListener('touchcancel',e=>{if(jid==='touch')stopJoy()},{passive:false});
 $('go2').onclick=()=>{if(!actor)return;
  try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(0,0,0);applyEquipment();$('loading-screen').hidden=false;
  $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');if(window.adventurersShowComms)window.adventurersShowComms();mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect();if(window.adventurersEnterWorld)window.adventurersEnterWorld(playerName,sel&&sel.id||'Ranger');setTimeout(()=>$('loading-screen').hidden=true,1150)};
