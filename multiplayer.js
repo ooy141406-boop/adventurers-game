@@ -6,7 +6,7 @@
  window.adventurersSaveProfile=()=>{if(socket&&socket.readyState===WebSocket.OPEN&&window.adventurersGetProfileData)send({type:"saveProfile",profile:window.adventurersGetProfileData()})};const voicePeers=new Map(),pendingIce=new Map();
  const remotes=new Map(),chatBox=$("global-chat-messages");
 const pingBadge=document.createElement("div");pingBadge.id="nexora-ping";pingBadge.textContent="پینگ اتصال: -- ms";
-Object.assign(pingBadge.style,{position:"fixed",left:"12px",top:"calc(62px + env(safe-area-inset-top,0px))",zIndex:"10025",padding:"5px 9px",borderRadius:"9px",background:"#101c2ddd",border:"1px solid #6b8199",color:"#d8f5ff",font:"bold 12px Tahoma",pointerEvents:"none"});
+Object.assign(pingBadge.style,{position:"fixed",left:"12px",top:"calc(58px + env(safe-area-inset-top,0px))",zIndex:"999999",padding:"8px 12px",minWidth:"150px",textAlign:"center",borderRadius:"12px",background:"rgba(8,20,38,.96)",border:"2px solid #52d6ff",boxShadow:"0 3px 14px rgba(0,0,0,.65)",color:"#7dffb0",font:"bold 14px Tahoma",pointerEvents:"none",display:"block",visibility:"visible"});
 document.body.appendChild(pingBadge);
 let pingSentAt=0,pingTimer=null,lastPing=0;
 function pingStart(){if(pingTimer)clearInterval(pingTimer);pingTimer=setInterval(()=>{if(socket&&socket.readyState===WebSocket.OPEN){pingSentAt=performance.now();send({type:"ping",sentAt:pingSentAt})}},3000)}
@@ -26,7 +26,7 @@ pingStart();
   if(socket&&socket.readyState===WebSocket.CONNECTING)return true;
   try{socket=new WebSocket(url)}catch(e){say("آدرس سرور معتبر نیست.");return false}
   say("در حال اتصال به سرور...");
-  socket.onopen=()=>{say("به سرور وصل شدی.");$("global-chat-status").textContent="چت جهانی متصل است؛ پیام خودت را بفرست.";};
+  socket.onopen=()=>{say("به سرور وصل شدی.");$("global-chat-status").textContent="چت جهانی متصل است؛ پیام خودت را بفرست.";pingSentAt=performance.now();send({type:"ping",sentAt:pingSentAt});};
   socket.onclose=()=>{say("اتصال قطع شد. اگر Render خواب بوده، دوباره تلاش کن.");$("global-chat-status").textContent="اتصال چت قطع شد";$("online-count").textContent="● آنلاین: ۰";roomCode="";playersEl.textContent="";clearRemotes()};
   socket.onerror=()=>say("اتصال به سرور برقرار نشد؛ آدرس Render را بررسی کن.");
   socket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handle(m)};
