@@ -502,7 +502,7 @@ let equipped=localStorage.getItem('adv-equipped')||'';
 function renderInventory(){
  const names={sword:'⚔️ شمشیر آهنی',bow:'🏹 کمان شکاری',arrows:'➶ تیرها',hero:'🧙 کاراکتر ویژه'};
  $('inventory-items').innerHTML='';
- for(const [id,n] of Object.entries(owned)){if(n<=0)continue;const b=document.createElement('button');b.textContent=names[id]+' × '+n+(equipped===id?' • مجهز':'');b.disabled=id==='arrows'||id==='hero';b.onclick=()=>{if(id==='sword'||id==='bow'){equipped=id;try{localStorage.setItem('adv-equipped',id)}catch{}applyEquipment();renderInventory()}};$('inventory-items').appendChild(b)}
+ for(const [id,n] of Object.entries(owned)){if(n<=0)continue;const b=document.createElement('button');b.textContent=names[id]+' × '+n+(equipped===id?' • مجهز':'');b.disabled=id==='hero';b.onclick=()=>{if(id==='sword'||id==='bow'){equipped=id;try{localStorage.setItem('adv-equipped',id)}catch{}applyEquipment();renderInventory()}else if(id==='arrows'){b.textContent='تیر برای کمان: '+n+' عدد'}};$('inventory-items').appendChild(b)}
  $('equipped-label').textContent='تجهیز فعلی: '+(equipped==='sword'?'شمشیر آهنی':equipped==='bow'?'کمان شکاری':'دست خالی');
 }
 function applyEquipment(){
@@ -514,6 +514,11 @@ function applyEquipment(){
   const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.07,.16),new THREE.MeshStandardMaterial({color:0xb88b3b,metalness:.65}));guard.position.y=.05;weapon.add(guard);
   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.32,8),new THREE.MeshStandardMaterial({color:0x5d3925}));grip.position.y=-.12;weapon.add(grip);
   weapon.position.set(.42,.72,.25);weapon.rotation.z=-.2;actor.root.add(weapon);
+ }else if(equipped==='bow'&&sel&&sel.id!=='Ranger'){
+  const weapon=new THREE.Group();weapon.name='equipped-weapon';
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,8,28,Math.PI),new THREE.MeshLambertMaterial({color:0x9a6030}));arc.rotation.z=Math.PI/2;weapon.add(arc);
+  const string=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.88,5),new THREE.MeshBasicMaterial({color:0xe8dfc7}));string.position.x=.04;string.rotation.z=.04;weapon.add(string);
+  weapon.position.set(.4,1.05,.2);actor.root.add(weapon);
  }
 }
 document.querySelectorAll('[data-buy]').forEach(btn=>btn.addEventListener('click',()=>{const prices={sword:120,bow:150,arrows:35,hero:250},id=btn.dataset.buy,price=prices[id];if(coins<price){$('shop-inventory').textContent='سکه کافی نداری؛ از + کنار سکه می‌توانی با جم سکه بخری.';return}coins-=price;owned[id]=(owned[id]||0)+1;saveOwned();upd();refreshShop();}));
@@ -544,7 +549,21 @@ const ITEMS={
 const FX=[];let itemCd=0;
 const mk=(g,c,o=1)=>new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:o}));
 function useItem(){
- if(!actor||!sel||itemCd>0)return;const it=ITEMS[sel.id];if(!it)return;itemCd=.8;actor.once(it.anim);
+ if(!actor||!sel||itemCd>0)return;
+ if(equipped==='sword'){
+  itemCd=.55;actor.once('Use_Item');
+  const blade=actor.root.getObjectByName('equipped-weapon');if(blade){blade.rotation.z=-1.05;setTimeout(()=>{if(blade.parent)blade.rotation.z=-.2},260)}
+  return;
+ }
+ if(equipped==='bow'){
+  if((owned.arrows||0)<1){$('voice-status').textContent='برای شلیک، تیر بیشتری از فروشگاه بخر.';return}
+  owned.arrows--;saveOwned();renderInventory();itemCd=.65;actor.once('Throw');
+  const o=actor.root,ry=o.rotation.y,f=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry));
+  const shot=new THREE.Group(),shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.9,6),new THREE.MeshLambertMaterial({color:0x8a5a2b})),tip=new THREE.Mesh(new THREE.ConeGeometry(.09,.22,6),new THREE.MeshLambertMaterial({color:0xcbd1d7}));
+  shaft.rotation.x=tip.rotation.x=Math.PI/2;tip.position.z=.53;shot.add(shaft,tip);shot.position.copy(o.position).add(new THREE.Vector3(0,1.1,0)).addScaledVector(f,.8);shot.rotation.y=ry;G.add(shot);
+  FX.push({obj:shot,t:0,life:1.4,upd:(x,d)=>shot.position.addScaledVector(f,17*d)});return;
+ }
+ const it=ITEMS[sel.id];if(!it)return;itemCd=.8;actor.once(it.anim);
  const o=actor.root,ry=o.rotation.y,f=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry)),g=new THREE.Group();
  g.position.copy(o.position).add(new THREE.Vector3(0,1,0));g.rotation.y=ry;
  let life=1,upd;
