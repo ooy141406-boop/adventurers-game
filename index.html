@@ -287,17 +287,19 @@ const G=new THREE.Scene();light(G);
 G.background=new THREE.Color(0x9bb7c8);G.fog=new THREE.Fog(0x9bb7c8,330,820);
 const obstacles=[];
 const seeded=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-const heightAt=(x,z)=>Math.sin(x*.009)*5+Math.cos(z*.011)*4+Math.sin((x+z)*.006)*3+Math.cos(Math.hypot(x-210,z+150)*.018)*3;
+const heightAt=(x,z)=>Math.sin(x*.009)*5+Math.cos(z*.011)*4+Math.sin((x+z)*.006)*3+Math.cos(Math.hypot(x-210,z+150)*.018)*3-10;
 const groundGeo=new THREE.PlaneGeometry(1280,1280,128,128),gp=groundGeo.attributes.position,colors=[];
 for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=-gp.getY(i),y=heightAt(x,z);gp.setZ(i,y);const d=Math.hypot(x,z),forest=(Math.sin(x*.018)*Math.cos(z*.021)+1)*.5;const hue=d>500?.27:d<100?.26:forest>.57?.29:.255;const c=new THREE.Color().setHSL(hue,.34,.29+forest*.055);colors.push(c.r,c.g,c.b)}
 gp.needsUpdate=true;groundGeo.computeVertexNormals();groundGeo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
 const ground=new THREE.Mesh(groundGeo,new THREE.MeshLambertMaterial({vertexColors:true}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;G.add(ground);
 function block(w,h,d,color,x,y,z,group=G){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
-function treeAt(x,z,scale,idx,group=G){
- const y=heightAt(x,z),tr=new THREE.Mesh(new THREE.CylinderGeometry(.22*scale,.36*scale,2.7*scale,7),mat(0x60432d));tr.position.set(x,y+1.35*scale,z);tr.castShadow=true;group.add(tr);
- const greens=[0x244d35,0x2d603d,0x386f45,0x47794a];
- for(let k=0;k<3;k++){const crown=new THREE.Mesh(new THREE.ConeGeometry((1.7-k*.25)*scale,2.9*scale,7),mat(greens[(idx+k)%4]));crown.position.set(x+Math.sin(idx+k)*.15,y+(2.2+k*1.35)*scale,z+Math.cos(idx*2+k)*.15);crown.castShadow=true;group.add(crown)}
- obstacles.push({x,z,r:1.05*scale});
+const treeTrunkGeo=new THREE.CylinderGeometry(.22,.36,2.7,7),treeCrownGeo=new THREE.ConeGeometry(1.8,6.2,7);
+const treeTrunks=new THREE.InstancedMesh(treeTrunkGeo,mat(0x60432d),520),treeCrowns=new THREE.InstancedMesh(treeCrownGeo,new THREE.MeshLambertMaterial(),520);
+treeTrunks.castShadow=true;treeCrowns.castShadow=true;const treeDummy=new THREE.Object3D(),treeColors=[0x244d35,0x2d603d,0x386f45,0x47794a];let treeCount=0;
+function treeAt(x,z,scale,idx){
+ const y=heightAt(x,z);treeDummy.position.set(x,y+1.35*scale,z);treeDummy.scale.setScalar(scale);treeDummy.rotation.set(0,idx*.71,0);treeDummy.updateMatrix();treeTrunks.setMatrixAt(treeCount,treeDummy.matrix);
+ treeDummy.position.set(x,y+3.65*scale,z);treeDummy.scale.set(scale,scale,scale);treeDummy.updateMatrix();treeCrowns.setMatrixAt(treeCount,treeDummy.matrix);treeCrowns.setColorAt(treeCount,new THREE.Color(treeColors[idx%treeColors.length]));
+ treeCount++;obstacles.push({x,z,r:1.05*scale});
 }
 function mountain(x,z,r,h,color){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),mat(color));m.position.set(x,heightAt(x,z)+h*.46,z);m.rotation.y=seeded(x+z)*.8;m.castShadow=true;G.add(m);const snow=new THREE.Mesh(new THREE.ConeGeometry(r*.29,h*.31,7),mat(0xd4ddd8));snow.position.set(x,heightAt(x,z)+h*.87,z);G.add(snow)}
 // Hundreds of varied trees in three forests; open clearings remain around landmarks.
@@ -308,6 +310,7 @@ for(let i=0;i<520;i++){
  treeAt(x,z,.72+seeded(i*7+9)*.72,i);
  if(i%11===0){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.4+seeded(i)*1.8,1),mat(0x777d76));rock.position.set(x+2,heightAt(x+2,z+2)+.7,z+2);rock.castShadow=true;G.add(rock);obstacles.push({x:x+2,z:z+2,r:1.8})}
 }
+treeTrunks.count=treeCount;treeCrowns.count=treeCount;treeTrunks.instanceMatrix.needsUpdate=true;treeCrowns.instanceMatrix.needsUpdate=true;G.add(treeTrunks,treeCrowns);
 // Distant mountain ranges create a broad, explorable horizon.
 for(let i=0;i<76;i++){const t=i/76*Math.PI*2,x=Math.cos(t)*(535+seeded(i)*65),z=Math.sin(t)*(535+seeded(i+90)*65);mountain(x,z,24+seeded(i+170)*26,45+seeded(i+250)*70,i%4?0x687a76:0x78877d)}
 for(let i=0;i<26;i++){mountain(-410+i*31,-420+Math.sin(i*.4)*35,18+(i%4)*5,35+(i%5)*12,0x66766d)}
@@ -524,7 +527,7 @@ J.onpointermove=e=>{if(e.pointerId===jid)mv(e)};
 J.onpointerup=J.onpointercancel=()=>{jid=null;jv.x=jv.y=0;K.style.transform='none'};
 $('go2').onclick=()=>{if(!actor)return;
  try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(0,0,0);applyEquipment();$('loading-screen').hidden=false;
- $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect();if(window.adventurersEnterWorld)window.adventurersEnterWorld(playerName,sel&&sel.id||'Ranger');setTimeout(()=>$('loading-screen').hidden=true,1150)};
+ $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');if(window.adventurersShowComms)window.adventurersShowComms();mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect();if(window.adventurersEnterWorld)window.adventurersEnterWorld(playerName,sel&&sel.id||'Ranger');setTimeout(()=>$('loading-screen').hidden=true,1150)};
 
 const clock=new THREE.Clock(),hv=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
@@ -552,5 +555,22 @@ loop();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 <script src="multiplayer.js"></script>
+<script>
+(()=>{const ids=["global-chat-toggle","global-chat","voice-toggle","voice-status","voice-audio-bin"];const root=document.createElement("div");root.id="world-communications";root.style.display="none";document.body.appendChild(root);ids.forEach(id=>{const el=document.getElementById(id);if(el)root.appendChild(el)});const css=document.createElement("style");css.textContent=`
+#world-communications{position:fixed;inset:0;z-index:50000;pointer-events:none;display:none}
+#world-communications #global-chat-toggle,#world-communications #voice-toggle{position:absolute!important;transform:none!important;left:auto!important;right:12px!important;width:auto!important;min-width:132px!important;min-height:44px!important;z-index:50002!important;pointer-events:auto!important;touch-action:manipulation!important}
+#world-communications #global-chat-toggle{top:calc(10px + env(safe-area-inset-top,0px))!important}
+#world-communications #voice-toggle{top:calc(62px + env(safe-area-inset-top,0px))!important}
+#world-communications #global-chat{position:absolute!important;left:auto!important;right:12px!important;top:calc(112px + env(safe-area-inset-top,0px))!important;width:min(360px,calc(100vw - 24px))!important;height:min(54vh,410px)!important;z-index:50004!important;pointer-events:auto!important;background:#18251fee!important;color:#fff!important;border:1px solid #d5b66b!important;border-radius:14px!important;padding:12px!important;box-sizing:border-box!important;display:flex;flex-direction:column;gap:8px}
+#world-communications #global-chat[hidden]{display:none!important}
+#world-communications #global-chat-messages{flex:1;min-height:70px;overflow:auto;background:#0b1414aa;border-radius:8px;padding:8px}
+#world-communications #global-chat-form{display:flex;gap:6px}
+#world-communications #global-chat-input{min-width:0;width:100%;font-size:15px}
+#world-communications #global-chat-status{color:#f3dfaa;font-size:11px}
+#world-communications #voice-status{position:absolute!important;left:auto!important;right:12px!important;top:calc(108px + env(safe-area-inset-top,0px))!important;transform:none!important;z-index:50003!important;color:#fff;background:#111d;padding:4px 8px;border-radius:8px;font-size:11px;pointer-events:none}
+#world-communications #voice-audio-bin{display:none!important}
+#world-communications button{pointer-events:auto!important;cursor:pointer!important}
+`;document.head.appendChild(css);window.adventurersShowComms=()=>{root.style.display="block"};})();
+</script>
 </body>
 </html>
