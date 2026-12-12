@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <title>NEXORA | جهان‌های آزاد</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#071a31">\n<meta name="application-name" content="NEXORA">\n<meta name="description" content="NEXORA — یک جهان سه‌بعدی آزاد برای کاوش، رقابت و ماجراجویی با دوستان.">\n<meta property="og:title" content="NEXORA | جهان‌های آزاد">\n<meta property="og:description" content="وارد یک جهان زنده و سه‌بعدی شو.">\n<meta property="og:image" content="icons/nexora-mark.svg">
+<meta name="theme-color" content="#071a31">
+<meta name="application-name" content="NEXORA">
+<meta name="description" content="NEXORA — یک جهان سه‌بعدی آزاد برای کاوش، رقابت و ماجراجویی با دوستان.">
+<meta property="og:title" content="NEXORA | جهان‌های آزاد">
+<meta property="og:description" content="وارد یک جهان زنده و سه‌بعدی شو.">
+<meta property="og:image" content="icons/nexora-mark.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="icons/nexora-mark.svg">\n<link rel="icon" type="image/svg+xml" href="icons/nexora-mark.svg">
+<link rel="apple-touch-icon" href="icons/nexora-mark.svg">
+<link rel="icon" type="image/svg+xml" href="icons/nexora-mark.svg">
 <meta name="claude:search" content="Persian-language 3D game entry demo. Type a player name, pick a low-poly adventurer (ranger, hooded rogue, mage, rogue) from a rotating preview, then walk around a small meadow with WASD or a touch joystick. Works like an RPG character select screen.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -113,7 +119,11 @@ input:focus{outline:none;border-color:var(--acc)}
 
 #voice-toggle{position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top,0px));z-index:125;padding:9px 14px;border:1px solid #d6c58a;border-radius:12px;background:linear-gradient(#435b42,#263b2b);color:white;font:700 13px Tahoma,sans-serif;touch-action:manipulation}#voice-toggle[aria-pressed="true"]{background:linear-gradient(#a44336,#702820)}#voice-status{position:fixed;left:50%;transform:translateX(-50%);top:calc(151px + env(safe-area-inset-top,0px));z-index:124;color:#fff;background:#111c;padding:4px 8px;border-radius:8px;font:11px Tahoma,sans-serif;white-space:nowrap;pointer-events:none}@media(max-width:600px){#voice-toggle{top:calc(102px + env(safe-area-inset-top,0px));font-size:11px;padding:8px 10px}#voice-status{top:calc(145px + env(safe-area-inset-top,0px));font-size:10px}}
 #loading-screen{position:fixed;inset:0;z-index:30000;background:radial-gradient(ellipse at 50% 35%,#496b45 0%,#172b27 48%,#101722 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:12px;text-align:center}#loading-screen[hidden]{display:none}#loading-screen h2{font-size:30px;text-shadow:0 3px 14px #000}#loading-screen p{color:#e5d7b4;margin:0}.load-emblem{font-size:64px;filter:drop-shadow(0 8px 12px #0009);animation:loadfloat 1.8s ease-in-out infinite}.load-track{width:min(270px,72vw);height:9px;background:#ffffff30;border-radius:20px;overflow:hidden}.load-track i{display:block;width:40%;height:100%;border-radius:20px;background:linear-gradient(90deg,#d4a84e,#fff0a8);animation:loadbar 1.2s ease-in-out infinite alternate}#loading-screen small{color:#c6d3bd}@keyframes loadfloat{50%{transform:translateY(-9px) rotate(5deg)}}@keyframes loadbar{to{width:100%}}#nearby-shop{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:130;padding:12px 20px;border:2px solid #e8c879;border-radius:15px;background:linear-gradient(#9b6b32,#59381d);color:white;font:700 15px Tahoma;box-shadow:0 4px 14px #0009}#nearby-shop[hidden]{display:none}#invc{max-height:82vh;overflow:auto}#inventory-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#inventory-items button{border:1px solid #bca56a;border-radius:10px;background:#344331;color:white;padding:10px;font:700 12px Tahoma}#inventory-items button:disabled{opacity:.5}#equipped-label{color:#f0d99c;font-size:13px}
-/* NEXORA modern identity */\n.brand-mark{width:82px;height:82px;display:grid;place-items:center;border:2px solid #65dcff;border-radius:24px;transform:rotate(45deg);background:linear-gradient(145deg,#174b70,#071a31);box-shadow:0 0 34px #21cfff66,inset 0 0 20px #21cfff33;color:#d9fbff;font:900 48px system-ui;text-shadow:0 0 18px #25dfff}\n.brand-mark::first-letter{transform:rotate(-45deg)}\n.brand-tagline{margin:0;color:#a9d8e8;font-size:14px;letter-spacing:1px}\n/* Immersive entry and premium touch controls */
+/* NEXORA modern identity */
+.brand-mark{width:82px;height:82px;display:grid;place-items:center;border:2px solid #65dcff;border-radius:24px;transform:rotate(45deg);background:linear-gradient(145deg,#174b70,#071a31);box-shadow:0 0 34px #21cfff66,inset 0 0 20px #21cfff33;color:#d9fbff;font:900 48px system-ui;text-shadow:0 0 18px #25dfff}
+.brand-mark::first-letter{transform:rotate(-45deg)}
+.brand-tagline{margin:0;color:#a9d8e8;font-size:14px;letter-spacing:1px}
+/* Immersive entry and premium touch controls */
 .hero-emblem{display:grid;place-items:center;width:76px;height:92px;border-radius:10px;background:radial-gradient(circle at 50% 30%,#607f8a,#172c34 70%);font-size:38px;box-shadow:inset 0 0 18px #d6bd7855}
 #s1{background:radial-gradient(ellipse at 50% 30%,#3b654d 0%,#172b2b 48%,#101722 100%);color:#fff;gap:18px}
 #s1:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 18% 22%,#e8c87922 0 2px,transparent 3px),radial-gradient(circle at 80% 34%,#ffffff18 0 2px,transparent 3px);background-size:95px 110px;animation:entry-stars 8s linear infinite;pointer-events:none}
@@ -144,7 +154,8 @@ input:focus{outline:none;border-color:var(--acc)}
 #global-chat-toggle:active,#voice-toggle:active{filter:brightness(1.3);transform:scale(.97)}
 #joy,#bank,.gb{z-index:20}
 #loading-screen[hidden]{display:none!important}
-#build-version{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font:600 10px/1.4 system-ui,sans-serif;letter-spacing:2px;color:var(--mut);opacity:.8;pointer-events:none}\n</style>
+#build-version{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font:600 10px/1.4 system-ui,sans-serif;letter-spacing:2px;color:var(--mut);opacity:.8;pointer-events:none}
+</style>
 
 <style>
 #multi{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:5;padding:9px 13px;font:700 13px Tahoma,sans-serif;border:1px solid #d6c58a;border-radius:12px;background:linear-gradient(#435b42,#263b2b);color:#fff;box-shadow:0 3px 8px #0008}
