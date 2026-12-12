@@ -112,7 +112,7 @@ input:focus{outline:none;border-color:var(--acc)}
 }
 
 #voice-toggle{position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top,0px));z-index:125;padding:9px 14px;border:1px solid #d6c58a;border-radius:12px;background:linear-gradient(#435b42,#263b2b);color:white;font:700 13px Tahoma,sans-serif;touch-action:manipulation}#voice-toggle[aria-pressed="true"]{background:linear-gradient(#a44336,#702820)}#voice-status{position:fixed;left:50%;transform:translateX(-50%);top:calc(151px + env(safe-area-inset-top,0px));z-index:124;color:#fff;background:#111c;padding:4px 8px;border-radius:8px;font:11px Tahoma,sans-serif;white-space:nowrap;pointer-events:none}@media(max-width:600px){#voice-toggle{top:calc(102px + env(safe-area-inset-top,0px));font-size:11px;padding:8px 10px}#voice-status{top:calc(145px + env(safe-area-inset-top,0px));font-size:10px}}
-</style>
+#loading-screen{position:fixed;inset:0;z-index:30000;background:radial-gradient(ellipse at 50% 35%,#496b45 0%,#172b27 48%,#101722 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:12px;text-align:center}#loading-screen[hidden]{display:none}#loading-screen h2{font-size:30px;text-shadow:0 3px 14px #000}#loading-screen p{color:#e5d7b4;margin:0}.load-emblem{font-size:64px;filter:drop-shadow(0 8px 12px #0009);animation:loadfloat 1.8s ease-in-out infinite}.load-track{width:min(270px,72vw);height:9px;background:#ffffff30;border-radius:20px;overflow:hidden}.load-track i{display:block;width:40%;height:100%;border-radius:20px;background:linear-gradient(90deg,#d4a84e,#fff0a8);animation:loadbar 1.2s ease-in-out infinite alternate}#loading-screen small{color:#c6d3bd}@keyframes loadfloat{50%{transform:translateY(-9px) rotate(5deg)}}@keyframes loadbar{to{width:100%}}#nearby-shop{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:130;padding:12px 20px;border:2px solid #e8c879;border-radius:15px;background:linear-gradient(#9b6b32,#59381d);color:white;font:700 15px Tahoma;box-shadow:0 4px 14px #0009}#nearby-shop[hidden]{display:none}#invc{max-height:82vh;overflow:auto}#inventory-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#inventory-items button{border:1px solid #bca56a;border-radius:10px;background:#344331;color:white;padding:10px;font:700 12px Tahoma}#inventory-items button:disabled{opacity:.5}#equipped-label{color:#f0d99c;font-size:13px}</style>
 
 <style>
 #multi{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:5;padding:9px 13px;font:700 13px Tahoma,sans-serif;border:1px solid #d6c58a;border-radius:12px;background:linear-gradient(#435b42,#263b2b);color:#fff;box-shadow:0 3px 8px #0008}
@@ -152,6 +152,7 @@ input:focus{outline:none;border-color:var(--acc)}
 </style>
 </head>
 <body>
+<div id="loading-screen" hidden><div class="load-emblem">⚔️</div><h2>ماجراجویان</h2><p>در حال آماده‌سازی سرزمین...</p><div class="load-track"><i></i></div><small>جنگل‌ها • قلعه • دهکده • ماجراجویی</small></div>
 <section class="s on" id="s1">
   <h1>به بازی خوش اومدی</h1>
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
@@ -171,7 +172,8 @@ input:focus{outline:none;border-color:var(--acc)}
   <div id="tag"></div>
   <button id="multi" type="button">👥 بازی گروهی</button>
   <div id="online-count">● آنلاین: ۰</div>
-  <button id="shop-open" type="button">🏪 فروشگاه</button>
+  <button id="shop-open" type="button" hidden>🏪 فروشگاه</button>
+  <button id="nearby-shop" type="button" hidden>🏪 ورود به فروشگاه</button>
   <button id="global-chat-toggle" type="button">💬 چت جهانی</button>
   <section id="global-chat" hidden><header><b>چت جهانی</b><button id="global-chat-close" type="button">×</button></header><div id="global-chat-messages" aria-live="polite"></div><form id="global-chat-form"><input id="global-chat-input" maxlength="180" placeholder="پیامت را بنویس..." autocomplete="off"><button type="submit">ارسال</button></form><small id="global-chat-status">برای دیدن بازیکنان آنلاین وصل شو.</small></section>
   <button id="voice-toggle" type="button" aria-pressed="false">🎙️ فعال‌سازی ویس</button><small id="voice-status">برای گفت‌وگوی صوتی وارد اتاق دوستان شو.</small><div id="voice-audio-bin" hidden></div>
@@ -191,7 +193,6 @@ input:focus{outline:none;border-color:var(--acc)}
   <div id="joy"><img id="pad" data-u="ui/pad.png" alt=""><img id="knob" data-u="ui/nub.png" alt=""></div>
   <button class="gb sq" id="set" style="left:8.9%;top:13%"><img data-u="ui/square.png" alt=""><img class="ic" data-u="ui/cog.png" alt=""></button>
   <button class="gb bn" id="snd" style="left:11.4%;top:52.7%"><img data-u="ui/bean.png" alt=""><img class="ic" id="si" data-u="ui/snd.png" alt=""></button>
-  <button class="gb c1" id="fire" style="left:33.8%;top:84%"><img data-u="ui/btn.png" alt=""><img class="ic" data-u="ui/fire.png" alt=""></button>
   <button class="gb bn" id="mic" style="left:71.3%;top:48.7%"><img data-u="ui/bean.png" alt=""><img class="ic" data-u="ui/mic.png" alt=""></button>
   <button class="gb c2" id="aim" style="left:77.3%;top:65.4%"><img data-u="ui/btn.png" alt=""><img class="ic" data-u="ui/cross.png" alt=""></button>
   <button class="gb bn" id="bag" style="left:91%;top:70%" aria-label="کوله‌پشتی"><img data-u="ui/bean.png" alt=""><svg viewBox="0 0 24 24"><path d="M9.5 6.5V5a2.5 2.5 0 0 1 5 0v1.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="6" width="16" height="16" rx="5" fill="#fff"/><rect x="7.5" y="13.5" width="9" height="5.5" rx="2" fill="#2b2b36"/><path d="M6 10.5h12" stroke="#2b2b36" stroke-width="1.6"/></svg></button>
@@ -215,7 +216,7 @@ input:focus{outline:none;border-color:var(--acc)}
   </div><div class="shop-note">موجودی: <b id="coin-shop-balance">۰ سکه • ۰ جم</b></div><div class="shop-actions"><button id="coin-shop-close">بستن</button></div></div></div>
   <div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 19h2" stroke-linecap="round"/></svg><div>برای بازی، گوشی رو افقی بچرخون</div></div>
   <div id="stp" hidden><div id="stc"><h2 style="margin:0;font-size:20px">تنظیمات</h2><p style="margin:14px 0 6px">حساسیت نگاه کردن</p><input type="range" id="sens" min="0.3" max="2" step="0.1" value="1"><div style="height:14px"></div><button class="btn" id="stx">بستن</button></div></div>
-  <div id="inv" hidden><div id="invc"><h2 style="margin:0;font-size:20px">کوله‌پشتی</h2><div id="grid"></div><button class="btn" id="invx">بستن</button></div></div>
+  <div id="inv" hidden><div id="invc"><h2 style="margin:0;font-size:20px">🎒 کوله‌پشتی</h2><p id="equipped-label">تجهیز فعلی: دست خالی</p><div id="grid"></div><div id="inventory-items"></div><button class="btn" id="invx">بستن</button></div></div>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -242,7 +243,12 @@ function light(s){s.add(new THREE.HemisphereLight(0xffffff,0x667788,1.1));const 
 const P=new THREE.Scene();light(P);
 const G=new THREE.Scene();light(G);
 G.background=new THREE.Color(0x9fd3f0);G.fog=new THREE.Fog(0x9fd3f0,25,70);
-const gnd=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshLambertMaterial({color:0x6fa24f}));
+/* Rich meadow ground with subtle natural color variation and a larger walkable valley. */
+const groundGeo=new THREE.PlaneGeometry(150,150,100,100),groundPos=groundGeo.attributes.position,grass=[];
+for(let i=0;i<groundPos.count;i++){const x=groundPos.getX(i),z=groundPos.getY(i),n=(Math.sin(x*.31)*Math.cos(z*.27)+Math.sin((x+z)*.17))*.045;
+ const c=new THREE.Color().setHSL(.255+n,.38,.34+n*.55);grass.push(c.r,c.g,c.b)}
+groundGeo.setAttribute('color',new THREE.Float32BufferAttribute(grass,3));
+const gnd=new THREE.Mesh(groundGeo,new THREE.MeshLambertMaterial({vertexColors:true}));
 gnd.rotation.x=-Math.PI/2;G.add(gnd);
 const obstacles=[];
 for(let i=0;i<38;i++){
@@ -419,7 +425,7 @@ function blockedAt(x,z){
  const onBridge=Math.abs(z+12)<1.75;
  if(insideRiver&&!onBridge)return true;
  // Keep players away from the outer mountain boundary.
- if(x<-29||x>29||z<-59||z>34)return true;
+ if(x<-43||x>43||z<-66||z>43)return true;
  return false;
 }
 const ring=new THREE.Mesh(new THREE.CircleGeometry(1.3,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18}));
@@ -487,14 +493,33 @@ $('gp').onclick=()=>{$('coin-shop').hidden=false;$('coin-shop-balance').textCont
 const owned={};try{Object.assign(owned,JSON.parse(localStorage.getItem('adv-owned')||'{}'))}catch(e){}
 const itemNames={sword:'شمشیر آهنی',bow:'کمان شکاری',arrows:'بسته ۲۰ تایی تیر',hero:'کاراکتر ویژه'};
 const saveOwned=()=>{try{localStorage.setItem('adv-owned',JSON.stringify(owned))}catch(e){}};
-function refreshShop(){const entries=Object.entries(owned).filter(([,n])=>n>0);$('shop-inventory').textContent=entries.length?'خریدهای تو: '+entries.map(([k,n])=>itemNames[k]+' × '+n).join('، '):'کیف خرید: خالی';$('cn').textContent=coins;$('gn').textContent=gems}
+function refreshShop(){const entries=Object.entries(owned).filter(([,n])=>n>0);$('shop-inventory').textContent=entries.length?'خریدهای تو: '+entries.map(([k,n])=>itemNames[k]+' × '+n).join('، '):'کیف خرید: خالی';$('cn').textContent=coins;$('gn').textContent=gems;}
 $('shop-open').onclick=()=>{$('shop-panel').hidden=false;refreshShop()};
+$('nearby-shop').onclick=()=>{if(actor&&Math.hypot(actor.root.position.x+25,actor.root.position.z+13)<10){$('shop-panel').hidden=false;refreshShop()}};
 $('shop-close').onclick=()=>{$('shop-panel').hidden=true};
 $('coin-shop-close').onclick=()=>{$('coin-shop').hidden=true};
+let equipped=localStorage.getItem('adv-equipped')||'';
+function renderInventory(){
+ const names={sword:'⚔️ شمشیر آهنی',bow:'🏹 کمان شکاری',arrows:'➶ تیرها',hero:'🧙 کاراکتر ویژه'};
+ $('inventory-items').innerHTML='';
+ for(const [id,n] of Object.entries(owned)){if(n<=0)continue;const b=document.createElement('button');b.textContent=names[id]+' × '+n+(equipped===id?' • مجهز':'');b.disabled=id==='arrows'||id==='hero';b.onclick=()=>{if(id==='sword'||id==='bow'){equipped=id;try{localStorage.setItem('adv-equipped',id)}catch{}applyEquipment();renderInventory()}};$('inventory-items').appendChild(b)}
+ $('equipped-label').textContent='تجهیز فعلی: '+(equipped==='sword'?'شمشیر آهنی':equipped==='bow'?'کمان شکاری':'دست خالی');
+}
+function applyEquipment(){
+ if(!actor)return;
+ const old=actor.root.getObjectByName('equipped-weapon');if(old)actor.root.remove(old);
+ if(equipped==='sword'){
+  const weapon=new THREE.Group();weapon.name='equipped-weapon';
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.09,.85,.13),new THREE.MeshStandardMaterial({color:0xc9d5df,metalness:.7,roughness:.28}));blade.position.y=.48;weapon.add(blade);
+  const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.07,.16),new THREE.MeshStandardMaterial({color:0xb88b3b,metalness:.65}));guard.position.y=.05;weapon.add(guard);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.32,8),new THREE.MeshStandardMaterial({color:0x5d3925}));grip.position.y=-.12;weapon.add(grip);
+  weapon.position.set(.42,.72,.25);weapon.rotation.z=-.2;actor.root.add(weapon);
+ }
+}
 document.querySelectorAll('[data-buy]').forEach(btn=>btn.addEventListener('click',()=>{const prices={sword:120,bow:150,arrows:35,hero:250},id=btn.dataset.buy,price=prices[id];if(coins<price){$('shop-inventory').textContent='سکه کافی نداری؛ از + کنار سکه می‌توانی با جم سکه بخری.';return}coins-=price;owned[id]=(owned[id]||0)+1;saveOwned();upd();refreshShop();}));
 document.querySelectorAll('[data-exchange]').forEach(btn=>btn.addEventListener('click',()=>{const gemsCost=Number(btn.dataset.exchange),coinsGain={1:100,5:600,10:1500}[gemsCost];if(gems<gemsCost){$('coin-shop-balance').textContent='جم کافی نداری!';return}gems-=gemsCost;coins+=coinsGain;upd();$('coin-shop-balance').textContent=coins.toLocaleString('fa-IR')+' سکه • '+gems.toLocaleString('fa-IR')+' جم'}));
 $('grid').innerHTML='<i></i>'.repeat(12);
-$('bag').onpointerdown=e=>{e.preventDefault();$('inv').hidden=false};
+$('bag').onpointerdown=e=>{e.preventDefault();renderInventory();$('inv').hidden=false};
 $('invx').onclick=()=>{$('inv').hidden=true};
 let yaw=0,pit=.72,lid=null,lx=0,ly=0;
 const gv=$('gv');
@@ -508,7 +533,7 @@ let muted=false,sens=1;
 tap('jump',doJump);
 tap('snd',()=>{muted=!muted;$('si').src=U(muted?'ui/snd_off.png':'ui/snd.png')});
 tap('mic',()=>$('mic').classList.toggle('on'));
-tap('fire',()=>actor&&actor.once('Throw'));
+// The old fire button has been removed; equipment actions live in the backpack.
 const W='fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"';
 const ITEMS={
  Ranger:{anim:'Throw',fx:'arrow',ico:`<path d="M7 3c8 2 8 16 0 18" ${W} stroke-width="2"/><path d="M7 3v18" ${W} stroke-width="1.1"/><path d="M5 12h15m-3-3l3 3-3 3" ${W} stroke-width="1.8"/>`},
@@ -547,14 +572,15 @@ J.onpointerdown=e=>{jid=e.pointerId;J.setPointerCapture(jid);mv(e)};
 J.onpointermove=e=>{if(e.pointerId===jid)mv(e)};
 J.onpointerup=J.onpointercancel=()=>{jid=null;jv.x=jv.y=0;K.style.transform='none'};
 $('go2').onclick=()=>{if(!actor)return;
- try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(0,0,0);
- $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect()};
+ try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(0,0,0);applyEquipment();$('loading-screen').hidden=false;
+ $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect();setTimeout(()=>$('loading-screen').hidden=true,1150)};
 
 const clock=new THREE.Clock(),hv=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
  if(!actor||!mode)return;
  if(mode==='p'){actor.root.rotation.y+=dt*.8;actor.mx.update(dt);R.render(P,cam);return}
  const o=actor.root;
+ const nearShop=Math.hypot(o.position.x+25,o.position.z+13)<10;$('nearby-shop').hidden=!nearShop;
  let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jv.x;
  let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jv.y;
  const mag=Math.min(1,Math.hypot(x,z));
@@ -566,6 +592,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  if(vy!==0||o.position.y>0){vy-=18*dt;o.position.y+=vy*dt;actor.play('Jump_Idle');if(o.position.y<=0){o.position.y=0;vy=0;actor.cur=null}}
  actor.mx.update(dt);
  itemCd=Math.max(0,itemCd-dt);for(let i=FX.length-1;i>=0;i--){const x=FX[i];x.t+=dt;x.upd(x,dt);if(x.t>=x.life){G.remove(x.obj);FX.splice(i,1)}}
+ if(window.adventurersUpdateState)window.adventurersUpdateState(o.position,o.rotation.y);
  const cd=10.6,cp=Math.cos(pit);cam.position.set(o.position.x+Math.sin(yaw)*cp*cd,Math.sin(pit)*cd,o.position.z+Math.cos(yaw)*cp*cd);cam.lookAt(o.position.x,1,o.position.z);
  R.render(G,cam);
  hv.set(o.position.x,2.5+o.position.y,o.position.z).project(cam);
