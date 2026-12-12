@@ -210,7 +210,7 @@ input:focus{outline:none;border-color:var(--acc)}
   <p style="margin:0;color:var(--mut)">اسمت رو بنویس</p>
   <input id="nm" maxlength="16" placeholder="نام بازیکن" autocomplete="off">
   <button class="btn" id="go1">ادامه</button>
-  <div id="build-version" dir="ltr">NEXORA · VERSION 27</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
+  <div id="build-version" dir="ltr">NEXORA · VERSION 28</div><div id="startup-error" hidden dir="ltr" style="max-width:90vw;color:#ff8c8c;font:12px monospace;overflow-wrap:anywhere;text-align:center"></div>
 </section>
 <section class="s" id="s2">
   <h1 style="font-size:22px">شخصیتت رو انتخاب کن</h1>
@@ -470,8 +470,10 @@ $('go1').onclick=enterSelect;$('nm').onkeydown=e=>{if(e.key==='Enter')enterSelec
 
 // game
 const keys={},jv={x:0,y:0};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
+addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;keys[e.key.toLowerCase()]=1;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()},{passive:false});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+const clearMovement=()=>{for(const k of Object.keys(keys))keys[k]=0;jv.x=0;jv.y=0;};
+addEventListener('blur',clearMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMovement()});
 document.querySelectorAll('[data-u]').forEach(i=>i.src=U(i.dataset.u));
 let coins=500,gems=20;
 try{coins=Number(localStorage.getItem('adv-coins')??500);gems=Number(localStorage.getItem('adv-gems')??20)}catch(e){}
@@ -591,9 +593,11 @@ $('sens').oninput=e=>{sens=+e.target.value};
 addEventListener('keydown',e=>{if(e.key===' ')doJump()});
 function mv(e){const r=J.getBoundingClientRect(),h=r.width/2;let x=e.clientX-r.left-h,y=e.clientY-r.top-h;const l=Math.hypot(x,y);
  if(l>h){x*=h/l;y*=h/l}jv.x=x/h;jv.y=y/h;K.style.transform='translate('+x*.55+'px,'+y*.55+'px)'}
-J.onpointerdown=e=>{jid=e.pointerId;J.setPointerCapture(jid);mv(e)};
-J.onpointermove=e=>{if(e.pointerId===jid)mv(e)};
-J.onpointerup=J.onpointercancel=()=>{jid=null;jv.x=jv.y=0;K.style.transform='none'};
+J.style.touchAction='none';
+J.onpointerdown=e=>{e.preventDefault();jid=e.pointerId;J.setPointerCapture(jid);mv(e)};
+J.onpointermove=e=>{if(e.pointerId===jid){e.preventDefault();mv(e)}};
+const stopJoy=e=>{if(!e||e.pointerId===jid){jid=null;jv.x=jv.y=0;K.style.transform='none'}};
+J.onpointerup=stopJoy;J.onpointercancel=stopJoy;J.onlostpointercapture=stopJoy;
 $('go2').onclick=()=>{if(!actor)return;
  try{const d=document.documentElement;Promise.resolve(d.requestFullscreen&&d.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}P.remove(actor.root);G.add(actor.root);actor.root.position.set(0,0,0);applyEquipment();$('loading-screen').hidden=false;
  $('tag').textContent=playerName;$('isv').innerHTML=(ITEMS[sel.id]||{}).ico||'';show('s3');if(window.adventurersShowComms)window.adventurersShowComms();mode='g';$('gv').appendChild(R.domElement);fit();if(window.adventurersConnect)window.adventurersConnect();if(window.adventurersEnterWorld)window.adventurersEnterWorld(playerName,sel&&sel.id||'Ranger');setTimeout(()=>$('loading-screen').hidden=true,1150)};
