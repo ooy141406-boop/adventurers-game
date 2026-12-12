@@ -133,6 +133,17 @@ input:focus{outline:none;border-color:var(--acc)}
 #global-chat{top:calc(64px + env(safe-area-inset-top,0px))!important;z-index:170!important}
 #voice-toggle{z-index:165!important;top:calc(58px + env(safe-area-inset-top,0px))!important}
 #online-count{pointer-events:none!important;top:calc(62px + env(safe-area-inset-top,0px))!important}
+
+/* Reliable mobile controls: put interactive HUD above joystick, canvas and decorative overlays. */
+#global-chat-toggle,#voice-toggle{position:fixed!important;z-index:50000!important;display:flex!important;align-items:center;justify-content:center;min-height:48px!important;pointer-events:auto!important;touch-action:manipulation!important;isolation:isolate}
+#global-chat-toggle{left:10px!important;right:auto!important;top:calc(10px + env(safe-area-inset-top,0px))!important}
+#voice-toggle{right:10px!important;left:auto!important;top:calc(64px + env(safe-area-inset-top,0px))!important;transform:none!important}
+#global-chat{z-index:50001!important;pointer-events:auto!important}
+#global-chat[hidden]{display:none!important}
+#voice-status{z-index:50001!important;right:10px!important;left:auto!important;top:calc(116px + env(safe-area-inset-top,0px))!important}
+#global-chat-toggle:active,#voice-toggle:active{filter:brightness(1.3);transform:scale(.97)}
+#joy,#bank,.gb{z-index:20}
+#loading-screen[hidden]{display:none!important}
 </style>
 
 <style>
@@ -268,7 +279,7 @@ const show=id=>{document.querySelectorAll('.s').forEach(s=>s.classList.toggle('o
 // three.js
 const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
 R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-const cam=new THREE.PerspectiveCamera(40,1,.1,420);
+const cam=new THREE.PerspectiveCamera(40,1,.1,900);
 function light(s){s.add(new THREE.HemisphereLight(0xffffff,0x667788,1.1));const d=new THREE.DirectionalLight(0xffffff,.9);d.position.set(-18,32,14);d.castShadow=true;d.shadow.mapSize.set(1024,1024);d.shadow.camera.left=-90;d.shadow.camera.right=90;d.shadow.camera.top=90;d.shadow.camera.bottom=-90;s.add(d)}
 const P=new THREE.Scene();light(P);
 const G=new THREE.Scene();light(G);
@@ -277,7 +288,7 @@ const mat=(color)=>new THREE.MeshLambertMaterial({color});
 const block=(w,h,d,color,x,y,z,group=G)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);group.add(m);return m};
 const cone=(r,h,color,x,y,z,seg=7)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),mat(color));m.position.set(x,y,z);G.add(m);return m};
 /* THE SHATTERED WILDS: a fresh, seamless open-world region with several explorable landmarks. */
-const groundGeo=new THREE.PlaneGeometry(360,360,120,120),groundPos=groundGeo.attributes.position,grass=[];
+const groundGeo=new THREE.PlaneGeometry(1000,1000,220,220),groundPos=groundGeo.attributes.position,grass=[];
 for(let i=0;i<groundPos.count;i++){
  const x=groundPos.getX(i),z=groundPos.getY(i);
  const broad=Math.sin(x*.035+z*.018)*.025+Math.cos(z*.047-x*.021)*.022;
@@ -364,6 +375,20 @@ for(let i=0;i<70;i++){
  obstacles.push({x,z,r:.78});
  if(i%7===0){const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(1.1,0),new THREE.MeshStandardMaterial({color:0x67c7d1,emissive:0x16434c,metalness:.45,roughness:.25}));crystal.position.set(x+.8,1.15,z+.5);G.add(crystal)}
 }
+// Outer frontier biomes: dense pine woods and broken highlands for long-distance exploration.
+for(let i=0;i<420;i++){
+ const a=i*2.399963,rad=185+Math.sqrt(i/420)*245;
+ const x=Math.cos(a)*rad,z=Math.sin(a)*rad;
+ if(Math.hypot(x,z)<175)continue;
+ const t=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.28,.48,3.2,7),mat(0x5d402c));tr.position.y=1.6;t.add(tr);
+ const layers=3+(i%3);
+ for(let j=0;j<layers;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(2.2-j*.28,3.1,7),mat((i+j)%3===0?0x244a36:0x315e3d));c.position.y=3+j*1.65;t.add(c)}
+ t.position.set(x,0,z);t.rotation.y=i*.91;G.add(t);obstacles.push({x,z,r:1.15});
+}
+for(let i=0;i<48;i++){
+ const a=i/48*Math.PI*2,x=Math.cos(a)*430,z=Math.sin(a)*430,h=22+(i%7)*4;
+ const mountain=new THREE.Mesh(new THREE.ConeGeometry(24+(i%5)*4,h,7),mat(i%3?0x65746f:0x89918a));mountain.position.set(x,h/2-2,z);G.add(mountain);
+}
 function blockedAt(x,z){
  const playerRadius=.58;
  for(const b of obstacles)if(Math.hypot(x-b.x,z-b.z)<b.r+playerRadius)return true;
@@ -371,7 +396,7 @@ function blockedAt(x,z){
  const inLake=lakeX*lakeX+lakeZ*lakeZ<1;
  const onBridge=x>42&&x<94&&Math.abs(z-14)<2.05;
  if(inLake&&!onBridge)return true;
- if(x<-158||x>158||z<-158||z>158)return true;
+ if(x<-480||x>480||z<-480||z>480)return true;
  return false;
 }
 const ring=new THREE.Mesh(new THREE.CircleGeometry(1.3,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18}));
@@ -552,7 +577,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jv.y;
  const mag=Math.min(1,Math.hypot(x,z));
  if(mag>.08){const sp=mag>.75?7:3.5;const l=Math.hypot(x,z);x/=l;z/=l;const cy=Math.cos(yaw),sy=Math.sin(yaw),wx=x*cy+z*sy,wz=-x*sy+z*cy;x=wx;z=wz;
-  const nx=Math.max(-156,Math.min(156,o.position.x+x*sp*dt)),nz=Math.max(-156,Math.min(156,o.position.z+z*sp*dt));
+  const nx=Math.max(-478,Math.min(478,o.position.x+x*sp*dt)),nz=Math.max(-478,Math.min(478,o.position.z+z*sp*dt));
   if(!blockedAt(nx,nz)){o.position.x=nx;o.position.z=nz}else if(!blockedAt(nx,o.position.z)){o.position.x=nx}else if(!blockedAt(o.position.x,nz)){o.position.z=nz}
   let d=Math.atan2(x,z)-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*Math.min(1,dt*12);
   if(o.position.y<=0)actor.play(sp>5?'Running_A':'Walking_B')}else if(o.position.y<=0)actor.play('Idle_A');
